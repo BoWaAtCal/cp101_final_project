@@ -3,18 +3,24 @@ Block groups + ACS population, for scripts/exposure_by_olu.py.
 
 Inputs (in data/raw/census/):
     tl_2022_06_bg.zip
-        TIGER/Line 2022 block-group boundaries, all of California.
+        TIGER/Line 2022 block-group boundaries, all of California. These are
+        the 2020-census block groups, the same boundaries the ACS 2020-2024
+        estimates use, so they join one-to-one on the 12-digit GEOID.
         https://www2.census.gov/geo/tiger/TIGER2022/BG/tl_2022_06_bg.zip
-    acs2022_b01003_bayarea_blockgroups.csv
-        ACS 2018-2022 5-year table B01003 (total population) for block
-        groups in the 9 Bay Area counties. Filtered from the Census
-        table-based summary file (the Census API now requires a key):
-        https://www2.census.gov/programs-surveys/acs/summary_file/2022/table-based-SF/data/5YRData/acsdt5y2022-b01003.dat
+    acs2024_b01003_bayarea_blockgroups.csv
+        ACS 2020-2024 5-year table B01003 (total population) for block
+        groups in the 9 Bay Area counties. Create it with
+        scripts/fetch_acs_blockgroups.py (no API key needed).
         Columns: GEO_ID (e.g. 1500000US060014001001), B01003_E001
         (estimate), B01003_M001 (margin of error).
 
-ACS 2018-2022 matches the SVI vintage, so there's no year mismatch
-between people and vulnerability.
+    acs2024_groups_bayarea_blockgroups.csv
+        Block-group shares for the four vulnerable groups (65+, no vehicle,
+        below 150% poverty, limited English), also from fetch_acs_blockgroups.py.
+
+Vintages: population and group shares are both ACS 2020-2024, at block-group
+level (the finest level the ACS publishes). The CDC SVI tract file is no
+longer used for the group shares.
 
 Usage:
     python scripts/prep_block_groups.py
@@ -44,10 +50,13 @@ def main():
     bg = bg[bg["COUNTYFP"].isin(BAY_AREA_COUNTY_FIPS)][["GEOID", "COUNTYFP", "ALAND", "AWATER", "geometry"]]
     print(f"{n_ca:,} California block groups in TIGER -> {len(bg):,} Bay Area block groups")
 
-    acs = pd.read_csv(RAW / "acs2022_b01003_bayarea_blockgroups.csv", dtype={"GEO_ID": str})
+    acs = pd.read_csv(RAW / "acs2024_b01003_bayarea_blockgroups.csv", dtype={"GEO_ID": str})
     acs["GEOID"] = acs["GEO_ID"].str.split("US").str[1]
     acs = acs.rename(columns={"B01003_E001": "pop", "B01003_M001": "pop_moe"})[["GEOID", "pop", "pop_moe"]]
     print(f"{len(acs):,} block groups in ACS, {acs['pop'].sum():,} people")
+    groups = pd.read_csv(RAW / "acs2024_groups_bayarea_blockgroups.csv", dtype={"GEOID": str})
+    share_cols = [c for c in groups.columns if c.startswith("share_")]
+    acs = acs.merge(groups[["GEOID", *share_cols]], on="GEOID", how="left", validate="one_to_one")
 
     out = bg.merge(acs, on="GEOID", how="left", validate="one_to_one")
     missing = out["pop"].isna().sum()

@@ -36,6 +36,10 @@ NO_COVERAGE_OLUS = [8, 9, 10, 11, 12, 13]
 BINS = [0, 250, 1000, 2500, 5000, 8000, 14000]
 LABEL_MIN_PEOPLE = 2000  # only label OLUs above this, to keep the map readable
 TOP_N = 12
+# Four vulnerable groups from SVI's tract percentages (they overlap, so they are
+# drawn side by side, never stacked or added).
+GROUPS = [("age65", "Age 65+", "#6a51a3"), ("noveh", "No vehicle", "#2171b5"),
+          ("pov150", "Below 150% poverty", "#cb181d"), ("limeng", "Limited English", "#238b45")]
 
 
 def main():
@@ -76,27 +80,31 @@ def main():
               loc="lower left", fontsize=8)
     ax.set_title(f"People exposed at {args.scenario_ft:g} ft above MHHW, by OLU", fontsize=12)
 
-    # ---- right: top OLUs, split into vulnerable / other
+    # ---- right: top OLUs, total exposed with the four vulnerable groups beside it
     top = olu[~no_data].sort_values("people").tail(TOP_N)
     y = np.arange(len(top))
-    bx.barh(y, top["people"] - top["vuln_people"], color="#fdae6b", label="Other exposed people")
-    bx.barh(y, top["vuln_people"], left=top["people"] - top["vuln_people"], color="#b30000",
-            label="In high-vulnerability tracts (SVI ≥ 0.75)")
+    h = 0.15
+    bx.barh(y, top["people"], height=0.78, color="#eeeeee", label="All exposed people")
+    for k, (g, label, color) in enumerate(GROUPS):
+        bx.barh(y + (k - 1.5) * h, top[f"{g}_people"], height=h, color=color, label=label)
     bx.set_yticks(y, top["olu_name"])
     for i, r in enumerate(top.itertuples()):
         bx.text(r.people + 150, i, f"{r.people:,.0f}  ·  {r.road_mi:.0f} road mi  ·  {r.trail_mi:.1f} trail mi",
                 va="center", fontsize=7.5)
     bx.set_xlim(0, top["people"].max() * 1.75)
-    bx.set_xlabel("People exposed")
+    bx.set_xlabel("People exposed (groups overlap)")
     bx.legend(loc="lower right", fontsize=8)
     bx.spines[["top", "right"]].set_visible(False)
-    bx.set_title(f"Top {TOP_N} OLUs: people, roads and Bay Trail", fontsize=12)
+    bx.set_title(f"Top {TOP_N} OLUs: people, vulnerable groups, roads and Bay Trail", fontsize=12)
 
-    tot = olu[["flooded_acres", "people", "vuln_people", "road_mi", "trail_mi"]].sum()
+    tot = olu[["flooded_acres", "people", *[f"{g}_people" for g, _, _ in GROUPS], "road_mi", "trail_mi"]].sum()
     fig.text(0.01, 0.01,
              f"Bay-wide: {tot.flooded_acres:,.0f} acres · {tot.people:,.0f} people "
-             f"({tot.vuln_people:,.0f} high-SVI) · {tot.road_mi:,.0f} road mi · {tot.trail_mi:,.0f} Bay Trail mi.  "
-             "Sources: NOAA OCM SLR (ocean-connected), ACS 2018–22, CDC SVI 2022, TIGER 2025, MTC Bay Trail.",
+             f"(65+ {tot.age65_people:,.0f} · no vehicle {tot.noveh_people:,.0f} · "
+             f"poverty {tot.pov150_people:,.0f} · limited English {tot.limeng_people:,.0f}; groups overlap) · "
+             f"{tot.road_mi:,.0f} road mi · {tot.trail_mi:,.0f} Bay Trail mi.  "
+             "Sources: NOAA OCM SLR (ocean-connected), ACS 2020–24 (population), CDC SVI 2022 (group shares), "
+             "TIGER 2025, MTC Bay Trail.",
              fontsize=8, color="#555")
 
     plt.tight_layout()

@@ -164,7 +164,8 @@ def main():
     monthly_predicted_peaks().to_csv(OUT_DIR / "predicted_monthly_peaks.csv", index=False)
 
     exposure = pd.read_csv(EXPOSURE_CSV).sort_values("people", ascending=False)
-    exposure[["olu_id", "olu_name", "people", "vuln_people", "road_mi", "trail_mi"]].to_csv(
+    exposure[["olu_id", "olu_name", "people", "age65_people", "noveh_people", "pov150_people",
+              "limeng_people", "road_mi", "trail_mi"]].to_csv(
         OUT_DIR / "top_olu_people.csv", index=False)
 
     print(f"\nWrote inputs for visualize_historical_analysis.py to {OUT_DIR}")

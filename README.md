@@ -3,7 +3,7 @@
 This project looks at which parts of the Bay Area shoreline are most at risk
 of flooding during a King Tide in an El Niño winter. We used NOAA's sea level
 rise inundation maps to estimate flooding, then checked how many people
-(including more vulnerable populations) and how many miles of road fall
+(including four vulnerable groups: 65+, no vehicle, low income, limited English) and how many miles of road fall
 inside the flooded areas. Results are ranked and mapped by SFEI's 30
 Operational Landscape Units (OLUs), which split the Bay shoreline into
 segments.
@@ -71,8 +71,10 @@ them yourself per the project doc, they're too big for the repo):
   `--scenario-ft` picks another) on population, roads and the Bay Trail,
   and totals everything by OLU into one table:
   `outputs/exposure_by_olu_<scenario>.csv` (+ a `.gpkg` with the OLU
-  polygons for mapping). Metrics: acres flooded, people and vulnerable
-  people (SVI >= 0.75) exposed, road miles (all + primary/secondary). Population is
+  polygons for mapping). Metrics: acres flooded, people exposed, exposed
+  people in each of four vulnerable groups (65+, no vehicle, below 150%
+  poverty, limited English; ACS 2020-24 block-group counts, groups overlap so do
+  not add them), road miles (all + primary/secondary). Population is
   area-weighted (spread evenly over each block group's area -- the
   midterm method; step 11 swaps in SFEI dasymetric). **Needs two files
   not in the repo yet:** `data/CA_SFBay_slr_final_dist.gpkg` (NOAA) and
@@ -80,10 +82,17 @@ them yourself per the project doc, they're too big for the repo):
   a 12-digit `GEOID` and a `pop` column). Without the block-group file it
   falls back to SVI tracts and labels that in the `pop_unit` column.
 
+- `fetch_acs_blockgroups.py` -- downloads the ACS 2020-2024 5-year table
+  B01003 (total population) from the Census file server (no API key needed,
+  about 17 MB) and keeps the 9 Bay Area counties' block groups. Writes
+  `data/raw/census/acs2024_b01003_bayarea_blockgroups.csv`, which
+  `prep_block_groups.py` reads. Run it once before `prep_block_groups.py`.
+
 Run from the repo root with the venv active:
 
 ```bash
 python data_processing.py
+python scripts/fetch_acs_blockgroups.py
 python scripts/prep_block_groups.py
 python scripts/calc_scenario_water_level.py
 python scripts/exposure_by_olu.py
@@ -114,7 +123,7 @@ winters' tide data (1981-82, 1996-97, 2013-14) are saved in
 | `Adaptation_Atlas_Data_SFEI_v3_2021.mpk` | SFEI Adaptation Atlas (OLUs) | Committed; from http://www.sfei.org/data/adaptation-atlas-data |
 | `SVI2022_CALIFORNIA_tract.gdb` | CDC/ATSDR Social Vulnerability Index 2022, California tracts | Committed; from https://www.atsdr.cdc.gov/placeandhealth/svi/data_documentation_download.html |
 | `Roads/tl_2025_<county>_roads.zip` | Census TIGER/Line 2025 roads, 9 counties | Committed; from https://www2.census.gov/geo/tiger/TIGER2025/ROADS/ |
-| `raw/census/` | TIGER 2022 block groups + ACS 2018-22 table B01003 | Committed; URLs in `scripts/prep_block_groups.py` |
+| `raw/census/` | TIGER 2022 block groups (2020 boundaries) + ACS 2020-24 table B01003 | Block groups committed; the ACS file is created by `scripts/fetch_acs_blockgroups.py` |
 | `raw/tide_levels/`, `raw/RONI.ascii.txt` | NOAA CO-OPS API, NOAA CPC | Downloaded by `fetch_tide_levels.py`, `fetch_2026_27_predictions.py`, `run_historical_analysis.py` |
 | `raw/bay_trail.geojson` | MTC Bay Trail feature service | Downloaded by `fetch_bay_trail.py` |
 
@@ -130,7 +139,7 @@ full run. The scripts print these counts when they run.
 | SVI scores | `exposure_by_olu.py` | `RPL_THEMES` = -999 ("no data") set to missing, so it isn't read as a real score | 1,765 | 9 tracts fixed |
 | Block groups | `prep_block_groups.py` | Kept the 9 Bay Area counties (by `COUNTYFP`) | 25,607 → 5,187 | 20,420 removed |
 | Block-group population | `prep_block_groups.py` | Joined ACS population to block-group shapes | 5,187 | 0 unmatched in either direction |
-| Block-group SVI | `exposure_by_olu.py` | Joined tract SVI to block groups; no score = never counted as high-vulnerability | 5,187 | 16 with no SVI score |
+| Block-group vulnerable groups | `fetch_acs_blockgroups.py`, `prep_block_groups.py` | ACS 2020-24 block-group counts (B01001 65+, B25044 no vehicle, C17002 below 150% poverty, C16002 limited-English households) divided by each table's universe to get a share; Census negative codes = no estimate; shares outside 0-1 stop the script; empty share (universe 0) counted as 0 | 5,187 | printed by the fetch script (block groups with no share) |
 | Roads | `data_processing.py` | Merged 9 county files, reprojected; nothing removed | 151,426 → 151,426 | 0 |
 | Bay Trail | `fetch_bay_trail.py`, `exposure_by_olu.py` | Checked for the known segment-4032 duplicate in the source and again after the OLU join | 683 → 683 | 0 duplicates |
 | NOAA flood polygons (2.5 ft) | `exposure_by_olu.py` | Repaired invalid geometries, dropped non-polygon pieces | 1,523 → 1,523 | 0 |
@@ -195,7 +204,7 @@ One map and five charts, each with a one-sentence caption:
 | Figure | Caption |
 |---|---|
 | `exposure_map_2_5ft.png`, left (map) | People living in the 2.5 ft-above-MHHW flood extent in each OLU, area-weighted from block groups (Suisun and Carquinez hatched: no NOAA SF Bay coverage). |
-| `exposure_map_2_5ft.png`, right (bar chart) | The 12 OLUs with the most people exposed at 2.5 ft, split into people in high-vulnerability tracts (SVI ≥ 0.75) and everyone else, with flooded road and Bay Trail miles. |
+| `exposure_map_2_5ft.png`, right (bar chart) | The 12 OLUs with the most people exposed at 2.5 ft, with the exposed people in each of the four vulnerable groups beside them (groups overlap), and flooded road and Bay Trail miles. |
 | `historical_analysis/el_nino_historical_visualizations.png`, A | How much higher the 95th-percentile and maximum hourly water levels (ft) were in three past El Niño winters than in the nearest neutral winter, against our +1 ft assumption. |
 | same, B | Winter El Niño strength (RONI) against the 95th-percentile high-water anomaly (ft) for the three events, which is descriptive only with n = 3. |
 | same, C | Monthly maximum predicted astronomical high tide (ft above MHHW) at the four stations for Nov 2026-Mar 2027, peaking in December. |
@@ -205,12 +214,14 @@ More detail:
 
 - `exposure_map_2_5ft.png`: Map of how many people would be exposed in
   each OLU at 2.5 ft above MHHW, next to a bar chart of the 12 OLUs with
-  the most people exposed. Dark red marks people living in
-  high-vulnerability tracts (SVI 0.75 or higher). Suisun and Carquinez are
-  hatched because NOAA's SF Bay file doesn't cover them. Across the Bay,
-  about 78,000 people are exposed, around 11,000 of them in
-  high-vulnerability tracts. San Rafael has the most people exposed
-  (about 13,000), and about half of them are in high-vulnerability tracts.
+  the most people exposed. Colored bars show exposed people who are 65+,
+  have no vehicle, are below 150% of poverty, or have limited English
+  (the groups overlap). Suisun and Carquinez are hatched because NOAA's SF
+  Bay file doesn't cover them. **The committed 2.5 ft figure and CSV were made
+  with the earlier method (composite SVI >= 0.75 flag, ACS 2018-22
+  population); re-run the pipeline above to regenerate them, and the numbers
+  quoted in earlier drafts (about 78,000 exposed, 11,000 "high-SVI") no
+  longer apply.**
 
 - `historical_analysis/el_nino_historical_visualizations.png`: Four
   panels on the El Niño side of the project. Top left compares water
