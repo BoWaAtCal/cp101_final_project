@@ -1,0 +1,23 @@
+facility_type,county,n,in_flood_1_5ft,in_flood_2_5ft,in_low_2_5ft
+"hospital (ED, routing)",Alameda,13,0,0,0
+"hospital (ED, routing)",Contra Costa,8,0,0,0
+"hospital (ED, routing)",Marin,3,0,0,0
+"hospital (ED, routing)",Napa,1,0,0,0
+"hospital (ED, routing)",Outside 9 counties (margin),6,0,0,0
+"hospital (ED, routing)",San Francisco,10,0,0,0
+"hospital (ED, routing)",San Mateo,6,0,0,0
+"hospital (ED, routing)",Santa Clara,11,0,0,0
+"hospital (ED, routing)",Solano,5,0,0,0
+"hospital (ED, routing)",Sonoma,6,0,0,0
+"hospital (ED, standby)",Napa,1,0,0,0
+"hospital (ED, standby)",San Mateo,1,0,0,0
+fire station,Alameda,98,0,1,0
+fire station,Contra Costa,55,0,0,0
+fire station,Marin,37,0,2,0
+fire station,Napa,28,1,1,0
+fire station,Outside 9 counties (margin),76,0,0,0
+fire station,San Francisco,45,0,0,0
+fire station,San Mateo,59,1,1,4
+fire station,Santa Clara,98,0,0,1
+fire station,Solano,20,0,0,1
+fire station,Sonoma,62,0,0,0
