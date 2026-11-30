@@ -14,7 +14,7 @@ Inputs:
     data/processed/block_groups_bayarea.gpkg
                                            block groups with a population column
                                            (see POPULATION below)
-    data/processed/svi_bayarea_tracts.gpkg SVI percentile, for "vulnerable" flag
+    data/processed/svi_bayarea_tracts.gpkg SVI percentages for the four vulnerable groups
     data/processed/roads_bayarea.gpkg      TIGER roads
     data/processed/bay_trail.gpkg          Bay Trail
 
@@ -39,11 +39,19 @@ POPULATION (midterm method, per the planning doc)
     If it's missing, the script falls back to SVI tracts (E_TOTPOP) and
     says so in the `pop_unit` output column -- coarser, same method.
 
-    "Vulnerable people exposed" = exposed people living in a tract with SVI
-    RPL_THEMES >= 0.75 (block groups inherit their parent tract's score via
-    the first 11 GEOID digits). SVI's -999 "no data" is treated as missing.
-    Vintage mismatch: SVI is 2018-2022 ACS; note whichever ACS year the block
-    groups come from.
+VULNERABLE GROUPS (four indicators, no composite score)
+    Counted at block-group level from ACS 2020-2024 (same vintage as the
+    population), using scripts/fetch_acs_blockgroups.py:
+        age65   B01001   share of people aged 65+
+        noveh   B25044   share of households with no vehicle
+        pov150  C17002   share of people below 150% of the poverty line
+        limeng  C16002   share of households that are limited-English-speaking
+    Exposed people in a group = exposed people x that block group's share.
+    The groups overlap (one person can be in several), so the four columns
+    must NOT be added together. noveh and limeng are household shares applied
+    to people, an approximation. ACS block-group shares carry large margins of
+    error. If the block-group file lacks share_* columns the script falls back
+    to CDC SVI tract percentages (ACS 2018-2022) and says so.
 """
 
 import argparse
@@ -64,7 +72,8 @@ TARGET_CRS = "EPSG:26910"
 
 M2_PER_ACRE = 4046.8564224
 M_PER_MILE = 1609.344
-SVI_HIGH = 0.75
+# SVI tract percentage field -> short group name used in the output columns
+GROUPS = {"age65": "EP_AGE65", "noveh": "EP_NOVEH", "pov150": "EP_POV150", "limeng": "EP_LIMENG"}
 # TIGER MTFCC codes for primary roads (S1100) and secondary roads (S1200)
 MAJOR_ROAD_CODES = {"S1100", "S1200"}
 
@@ -129,27 +138,36 @@ def load_flood(args, olu):
 # ---------------------------------------------------------------- population
 
 def load_population(args, svi):
-    svi = svi.copy()
-    svi["svi"] = svi["RPL_THEMES"].where(svi["RPL_THEMES"] >= 0)  # -999 -> NaN
-    print(f"  cleaning: {svi['svi'].isna().sum()} of {len(svi):,} SVI tracts have no score (-999 -> NaN)")
+    share_cols = [f"share_{g}" for g in GROUPS]
 
     if args.block_groups.exists():
         bg = gpd.read_file(args.block_groups).to_crs(TARGET_CRS)
         if args.pop_col not in bg.columns:
             raise KeyError(f"'{args.pop_col}' not in {args.block_groups}: {list(bg.columns)}")
         bg["GEOID"] = bg["GEOID"].astype(str).str.zfill(12)
-        bg = bg.merge(svi[["FIPS", "svi"]], left_on=bg["GEOID"].str[:11], right_on="FIPS", how="left")
-        pop = bg.rename(columns={args.pop_col: "pop"})[["GEOID", "pop", "svi", "geometry"]]
+        if all(c in bg.columns for c in share_cols):
+            print("  group shares: ACS 2020-24 block-group counts (from prep_block_groups.py)")
+        else:
+            print("  WARNING: block-group file has no share_* columns -- using SVI tract percentages. "
+                  "Run fetch_acs_blockgroups.py then prep_block_groups.py.")
+            svi = svi.copy()
+            for g, field in GROUPS.items():
+                svi[f"share_{g}"] = svi[field].where(svi[field] >= 0) / 100.0
+            bg = bg.merge(svi[["FIPS"] + share_cols], left_on=bg["GEOID"].str[:11], right_on="FIPS", how="left")
+        pop = bg.rename(columns={args.pop_col: "pop"})[["GEOID", "pop"] + share_cols + ["geometry"]]
         unit = "block group"
     else:
         print(f"  WARNING: {args.block_groups} not found -- falling back to SVI tracts (E_TOTPOP).")
-        pop = svi.rename(columns={"FIPS": "GEOID", "E_TOTPOP": "pop"})[["GEOID", "pop", "svi", "geometry"]]
+        svi = svi.copy()
+        for g, field in GROUPS.items():
+            svi[f"share_{g}"] = svi[field].where(svi[field] >= 0) / 100.0
+        pop = svi.rename(columns={"FIPS": "GEOID", "E_TOTPOP": "pop"})[["GEOID", "pop"] + share_cols + ["geometry"]]
         unit = "tract"
 
     pop = gpd.GeoDataFrame(pop, geometry="geometry", crs=TARGET_CRS)
     pop["unit_area"] = pop.area
     print(f"  {len(pop):,} {unit}s, {pop['pop'].sum():,.0f} people, "
-          f"{pop['svi'].isna().sum()} with no SVI score")
+          f"{pop[share_cols].isna().any(axis=1).sum()} with a missing group share")
     return pop, unit
 
 
@@ -157,9 +175,11 @@ def area_weighted_people(pop, polys, prefix):
     """Spread each unit's population evenly over its area, total it within `polys` by OLU."""
     pieces = gpd.overlay(pop, polys, how="intersection", keep_geom_type=True)
     pieces["people"] = pieces["pop"] * pieces.area / pieces["unit_area"]
-    pieces["vuln_people"] = pieces["people"].where(pieces["svi"] >= SVI_HIGH, 0.0)
+    for g in GROUPS:
+        pieces[f"{g}_people"] = pieces["people"] * pieces[f"share_{g}"].fillna(0.0)
     return pieces.groupby("olu_id").agg(
-        **{f"{prefix}people": ("people", "sum"), f"{prefix}vuln_people": ("vuln_people", "sum")})
+        **{f"{prefix}people": ("people", "sum"),
+           **{f"{prefix}{g}_people": (f"{g}_people", "sum") for g in GROUPS}})
 
 
 # ---------------------------------------------------------------- lines
@@ -234,10 +254,10 @@ def main():
 
     cols = ["olu_name", "scenario_ft",
             "flooded_acres", "pct_flooded",
-            "people", "vuln_people", "pct_people_exposed",
+            "people", *[f"{g}_people" for g in GROUPS], "pct_people_exposed",
             "road_mi", "major_road_mi", "pct_road_flooded",
             "trail_mi", "trail_segments", "pct_trail_flooded",
-            "olu_acres", "olu_people", "olu_vuln_people", "olu_road_mi", "olu_major_road_mi",
+            "olu_acres", "olu_people", *[f"olu_{g}_people" for g in GROUPS], "olu_road_mi", "olu_major_road_mi",
             "olu_trail_mi", "olu_trail_segments", "pop_unit"]
     table = table[cols].sort_values("people", ascending=False).round(2)
 
@@ -247,12 +267,13 @@ def main():
         OUT_DIR / f"exposure_by_olu_{tag}.gpkg", driver="GPKG")
 
     print(f"\nWrote {csv_path}")
-    total = table[["flooded_acres", "people", "vuln_people", "road_mi", "trail_mi"]].sum()
+    total = table[["flooded_acres", "people", *[f"{g}_people" for g in GROUPS], "road_mi", "trail_mi"]].sum()
+    groups_txt = ", ".join(f"{g} {total[f'{g}_people']:,.0f}" for g in GROUPS)
     print(f"Bay-wide: {total.flooded_acres:,.0f} acres, {total.people:,.0f} people "
-          f"({total.vuln_people:,.0f} in high-SVI {unit}s), {total.road_mi:,.1f} road mi, "
+          f"(groups overlap, do not add: {groups_txt}), {total.road_mi:,.1f} road mi, "
           f"{total.trail_mi:,.1f} Bay Trail mi")
     print("\nTop 10 OLUs by people exposed:")
-    print(table.head(10)[["olu_name", "flooded_acres", "people", "vuln_people", "road_mi", "trail_mi"]]
+    print(table.head(10)[["olu_name", "flooded_acres", "people", *[f"{g}_people" for g in GROUPS], "road_mi", "trail_mi"]]
           .to_string())
 
 
