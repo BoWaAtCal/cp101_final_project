@@ -88,6 +88,16 @@ them yourself per the project doc, they're too big for the repo):
   `data/raw/census/acs2024_b01003_bayarea_blockgroups.csv`, which
   `prep_block_groups.py` reads. Run it once before `prep_block_groups.py`.
 
+- `fetch_facilities.py` -- emergency destinations for the access analysis.
+  Hospitals with a licensed emergency department (HCAI facility listing) and
+  fire stations (OpenStreetMap), for the 9 counties plus a 10-mile margin,
+  each flagged for whether it sits inside the NOAA 1.5 ft / 2.5 ft flood
+  zone. Writes `data/processed/hospitals_bayarea.gpkg`,
+  `data/processed/fire_stations_bayarea.gpkg` and
+  `outputs/facilities_summary.csv`. `--offline` rebuilds from the saved raw
+  pulls in `data/raw/facilities/`. **See `docs/facilities.md`** for the
+  filtering decisions and counts.
+
 Run from the repo root with the venv active:
 
 ```bash
@@ -97,10 +107,14 @@ python scripts/prep_block_groups.py
 python scripts/calc_scenario_water_level.py
 python scripts/exposure_by_olu.py
 python scripts/make_exposure_map.py
+<<<<<<< HEAD
 # emergency-service access (needs internet for the first three):
 python scripts/fetch_osm_inputs.py      # OSM road network only (try --county 041 first); facilities come from fetch_facilities.py
 python scripts/prep_blocks.py           # 2020 blocks as points, scaled to ACS block-group totals
 python scripts/access_routing.py        # baseline 1.5 ft vs El Nino 2.5 ft; add --fire-benchmark-min 8 for the sensitivity run
+=======
+python scripts/fetch_facilities.py
+>>>>>>> origin/main
 python scripts/run_historical_analysis.py
 python scripts/visualize_historical_analysis.py
 ```

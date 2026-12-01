@@ -1,0 +1,20 @@
+Field Title,Field Name,Data Type,Description
+OSHPD Number,OSHPD_ID,Plain Text,"A unique number established by the Office of Statewide Health Planning and Development (OSHPD) for identifying facilities and used in the Licensed Facility Information System (LFIS). The first three numbers identify the type of facility, the next two represent the county number, and the last five are randomly assigned within each county."
+Facility Name,FACILITY_NAME,Plain Text,Name of the facility
+License Number,LICENSE_NUM,Plain Text,License number of the facility as assigned by the California Department of Public Health.
+Facility License level,FACILITY_LEVEL_DESC,Plain Text,This identifies the level of the facility.
+Facility Address,DBA_ADDRESS1,Plain Text,Street address of facility
+Facility City,DBA_CITY,Plain Text,City where facility is located
+Facility Zip code,DBA_ZIP_CODE,Plain Text,Zip code of facility
+County Code,COUNTY_CODE,Plain Text,County numbers are assigned to each California county from 01 - 58 in alphabetical order.
+County Name,COUNTY_NAME,Plain Text,County name where facility is located
+ER Service Level,ER_SERVICE_LEVEL_DESC,Plain Text,"Hospital services providing immediate initial evaluation and treatment of acutely ill or injured patients on a 24-hour basis.  Licensed EMS levels are: 1. Standby: Provision of emergency medical care in a specifically designated area of the hospital that is equipped and maintained at all times to receive patients with urgent medical
+
+problems, and is capable of providing physician service within a reasonable time. 2. Basic: Provision of emergency medical care in a specifically designated area of the hospital that is staffed and equipped at all times to provide prompt care for any patient presenting urgent medical problems. 3. Comprehensive: Provision of diagnostic and therapeutic services for unforeseen physical and mental disorders that, if not properly treated, would lead to marked suffering, disability, or death. The scope of services is comprehensive with in-house capability for managing all medical situations on a definitive and continuing basis. 4. Trauma: Emergency rooms which are staffed and equipped at the highest level to treat any and all severe trauma cases. A local Emergency Medical Services Agency determines the level of designation. 5. Blank or Not Applicable means that the hospital or healthcare facility does not have emergency services."
+Number of Beds,TOTAL_NUMBER_BEDS,Numeric,Number of licensed beds from CDPH.  Note that facilities sharing an address (distinct part) have their bed counts combined into one count.
+Facility Status,FACILITY_STATUS_DESC,Plain Text,License status of facility as of report date
+Facility Status Date,FACILITY_STATUS_DATE,Plain Text,Effective date of the facility status
+License Type,LICENSE_TYPE_DESC,Plain Text,Type of facility that is licensed
+License Category,LICENSE_CATEGORY_DESC,Plain Text,Specific category of license type
+Latitude,LATITUDE,Location,Latitude of facility
+Longitude,LONGITUDE,Location,Longitude of facility
