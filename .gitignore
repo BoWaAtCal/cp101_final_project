@@ -5,3 +5,13 @@
 .venv/
 __pycache__/
 *.pyc
+# large downloads: rebuilt by scripts/fetch_osm_inputs.py and scripts/prep_blocks.py
+# (GitHub rejects files over 100 MB)
+/data/raw/osm/
+/data/raw/census/tl_2020_06_tabblock20.zip
+/cache/
+# local logs and one-off files
+/outputs/access_log.txt
+/outputs/diag_log.txt
+/_saved_from_old_documents_copy/
+/acs2024_four_groups.patch

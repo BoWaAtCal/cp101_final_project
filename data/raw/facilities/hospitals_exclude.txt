@@ -1,0 +1,14 @@
+# Hospitals dropped from the routing: one exact OSM name per line, # = comment.
+# Edit after checking hospitals_review.csv against the California HCAI list.
+# Pre-filled from OSM tags and my own judgment (psychiatric / administrative / rehab /
+# outpatient, no emergency department). VERIFY these before the final run.
+Crestwood Manor
+Napa State Hospital
+U.S. Department of Veterans Affairs
+Jeannette Prandi Children's Center
+Kentfield Hospital
+Sutter Health Emeryville Campus
+# Not excluded but worth checking (tagged emergency=yes in OSM, may not have an ED):
+#   CPMC Mission Bernal Campus, CPMC California Campus, Saint Francis Memorial Hospital
+# Missing the ED tag but probably has one (kept in the routing, so nothing to do):
+#   UC Medical Center Moffett & Long Hospitals
