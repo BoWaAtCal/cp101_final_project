@@ -1,5 +1,5 @@
 """
-Download the road network and emergency facilities from OpenStreetMap.
+Download the drivable road network from OpenStreetMap.
 
     python scripts/fetch_osm_inputs.py                 # whole study region (slow: 10-40 min)
     python scripts/fetch_osm_inputs.py --county 041    # one county first (Marin), to test
@@ -8,20 +8,13 @@ What it downloads, for the region = 2.5 ft ocean-connected flood extent plus a
 margin (--margin-km, default 15 km, so routes can reach facilities outside the
 flood zone):
     data/raw/osm/drive_network.graphml      drivable roads, with speeds and free-flow travel times
-    data/raw/facilities/fire_stations.gpkg  OSM amenity=fire_station (points; areas -> a point)
-    data/raw/facilities/hospitals.gpkg      OSM amenity=hospital
-    data/raw/facilities/hospitals_review.csv  one row per hospital, for the group to check by hand
 
 Free-flow speeds: osmnx uses the road's maxspeed tag where present, else the
 average for its road type. That ignores traffic, signals and emergency-vehicle
 speed, so every time here is a free-flow estimate, the same in both scenarios.
 
-HOSPITALS -- READ THIS: OSM's "emergency=yes" tag is incomplete, so this keeps
-every amenity=hospital that is not tagged emergency=no and writes the review CSV
-(name, ed_tagged, operator, speciality). Before the final run, check the list
-against the California HCAI licensed-facility list and delete clinics, psychiatric,
-rehab and long-term-care sites that have no emergency department. The routing
-script reads the .gpkg, so edit it (or re-save it) after the review.
+Facilities are NOT downloaded here: hospitals (HCAI licensed EDs) and fire
+stations come from scripts/fetch_facilities.py (docs/facilities.md).
 """
 
 import argparse
@@ -84,29 +77,6 @@ def main():
     poly = region_polygon(args)
     ox.settings.use_cache = True
     ox.settings.timeout = 600
-
-    print("Facilities")
-    feats = ox.features_from_polygon(poly, tags={"amenity": ["fire_station", "hospital"]})
-    feats = feats.reset_index()
-    keep = ["element", "id", "amenity", "name", "operator", "emergency", "healthcare:speciality", "geometry"]
-    feats = feats[[c for c in keep if c in feats.columns]]
-    out = DATA / "raw" / "facilities"
-    out.mkdir(parents=True, exist_ok=True)
-
-    fire = pts(feats[feats["amenity"] == "fire_station"].copy())
-    fire.to_file(out / "fire_stations.gpkg", driver="GPKG")
-    print(f"  {len(fire):,} fire stations")
-
-    hosp = feats[feats["amenity"] == "hospital"].copy()
-    em = hosp["emergency"].fillna("") if "emergency" in hosp else pd.Series("", index=hosp.index)
-    hosp["ed_tagged"] = em.eq("yes")
-    n0 = len(hosp)
-    hosp = pts(hosp[em.ne("no")].copy())
-    hosp.to_file(out / "hospitals.gpkg", driver="GPKG")
-    hosp.drop(columns="geometry").assign(x=hosp.geometry.x.round(0), y=hosp.geometry.y.round(0)) \
-        .to_csv(out / "hospitals_review.csv", index=False)
-    print(f"  {n0:,} hospitals in OSM -> {len(hosp):,} kept (dropped emergency=no); "
-          f"{int(hosp['ed_tagged'].sum())} are tagged emergency=yes. CHECK hospitals_review.csv by hand.")
 
     print("Road network (this is the slow part)")
     G = ox.graph_from_polygon(poly, network_type="drive", simplify=True)

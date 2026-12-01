@@ -98,9 +98,8 @@ python scripts/calc_scenario_water_level.py
 python scripts/exposure_by_olu.py
 python scripts/make_exposure_map.py
 # emergency-service access (needs internet for the first three):
-python scripts/fetch_osm_inputs.py      # road network + fire stations + hospitals (try --county 041 first)
+python scripts/fetch_osm_inputs.py      # OSM road network only (try --county 041 first); facilities come from fetch_facilities.py
 python scripts/prep_blocks.py           # 2020 blocks as points, scaled to ACS block-group totals
-# check data/raw/facilities/hospitals_review.csv by hand, then:
 python scripts/access_routing.py        # baseline 1.5 ft vs El Nino 2.5 ft; add --fire-benchmark-min 8 for the sensitivity run
 python scripts/run_historical_analysis.py
 python scripts/visualize_historical_analysis.py

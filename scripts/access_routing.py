@@ -5,10 +5,12 @@ the nearest fire station and hospital when El Nino floods the roads?
     python scripts/access_routing.py                       # baseline 1.5 ft vs El Nino 2.5 ft
     python scripts/access_routing.py --baseline-ft 1.5 --elnino-ft 2.5 --fire-benchmark-min 4
 
-Inputs (create them with fetch_osm_inputs.py, prep_blocks.py, exposure_by_olu.py's inputs):
+Inputs (road network: fetch_osm_inputs.py; blocks: prep_blocks.py; facilities: fetch_facilities.py, see docs/facilities.md):
     data/raw/osm/drive_network.graphml          OSM drive network with free-flow travel_time (s)
-    data/raw/facilities/fire_stations.gpkg      fire stations (points)
-    data/raw/facilities/hospitals.gpkg          hospitals (points; review them first)
+    data/processed/fire_stations_bayarea.gpkg   578 fire stations (OSM, deduplicated) -- scripts/fetch_facilities.py
+    data/processed/hospitals_bayarea.gpkg       hospitals with a licensed emergency department
+                                                (HCAI listing); the 69 with ed_routing=True are used
+                                                (--include-standby adds the 2 standby EDs)
     data/processed/blocks_bayarea.gpkg          populated blocks (points) with people + 4 group counts
     data/processed/olu_primary.gpkg             the 30 OLUs
     data/CA_SFBay_slr_final_dist.gpkg           NOAA layers (ocean-connected "_slr_" layers)
@@ -264,6 +266,8 @@ def main():
     p.add_argument("--elnino-ft", type=float, default=2.5)
     p.add_argument("--fire-benchmark-min", type=float, default=4.0)
     p.add_argument("--slr-gpkg", type=Path, default=DATA / "CA_SFBay_slr_final_dist.gpkg")
+    p.add_argument("--include-standby", action="store_true",
+                   help="also route to the 2 hospitals with only a Standby ED (sensitivity run)")
     p.add_argument("--county", nargs="*", help="only blocks in these 3-digit county FIPS (for a quick test)")
     args = p.parse_args()
 
@@ -272,14 +276,10 @@ def main():
     G = ox.load_graphml(DATA / "raw" / "osm" / "drive_network.graphml")
     nodes, edges = ox.graph_to_gdfs(G)
     nodes, edges = nodes.to_crs(PROJ), edges.reset_index().to_crs(PROJ)
-    fire = gpd.read_file(DATA / "raw" / "facilities" / "fire_stations.gpkg").to_crs(PROJ)
-    hosp = gpd.read_file(DATA / "raw" / "facilities" / "hospitals.gpkg").to_crs(PROJ)
-    excl_path = DATA / "raw" / "facilities" / "hospitals_exclude.txt"
-    if excl_path.exists():
-        names = {l.strip() for l in excl_path.read_text().splitlines() if l.strip() and not l.startswith("#")}
-        n0 = len(hosp)
-        hosp = hosp[~hosp["name"].isin(names)]
-        print(f"  hospitals_exclude.txt: dropped {n0 - len(hosp)} of {n0} hospitals")
+    fire = gpd.read_file(DATA / "processed" / "fire_stations_bayarea.gpkg").to_crs(PROJ)
+    hosp = gpd.read_file(DATA / "processed" / "hospitals_bayarea.gpkg").to_crs(PROJ)
+    if not args.include_standby:
+        hosp = hosp[hosp["ed_routing"].astype(bool)]
     blocks = gpd.read_file(DATA / "processed" / "blocks_bayarea.gpkg").to_crs(PROJ)
     if args.county:
         blocks = blocks[blocks["bg"].str[2:5].isin(args.county)]
