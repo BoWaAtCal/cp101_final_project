@@ -20,8 +20,10 @@ METHOD
                 Homes = blocks whose point lies in the study area. Each block is
                 labeled with its OLU (inside it, else nearest OLU within 0.5 mi,
                 else "outside OLUs").
-  Roads       = full drive network. In each scenario every road segment that
-                touches the flood extent is removed, EXCEPT bridges and tunnels
+  Roads       = full drive network. In each scenario every road segment with at
+                least half its length inside the flood extent is removed (rule
+                "half"; --closure-rule touch/midpoint are sensitivity runs; in the
+                Marin test all three gave results within about 10% of each other), EXCEPT bridges and tunnels
                 (kept: the flood layer is a bathtub model that does not know they
                 span the water). A fire station or hospital that lies inside the
                 flood extent is out of service in that scenario.
@@ -124,12 +126,31 @@ def prepare_network(edges, nodes):
                 n=len(nodes), xy=xy, tree=cKDTree(xy))
 
 
-def closed_edges(net, flood):
-    """Boolean mask: edges that touch the flood extent and are not bridges/tunnels."""
-    hit = np.zeros(len(net["u"]), bool)
+def closed_edges(net, flood, rule="touch"):
+    """Boolean mask: edges closed by the flood (bridges/tunnels never close).
+
+    rule "touch"    closes any edge that touches the flood extent (the strictest rule)
+         "midpoint" closes an edge only if its midpoint is inside the flood
+         "half"     closes an edge only if at least half its length is inside the flood
+    """
+    mask = np.zeros(len(net["u"]), bool)
     if flood is not None and not flood.is_empty:
-        hit[net["geom"].sindex.query(flood, predicate="intersects")] = True
-    return hit & ~net["span"]
+        idx = net["geom"].sindex.query(flood, predicate="intersects")
+        if rule == "touch" or len(idx) == 0:
+            mask[idx] = True
+        else:
+            shapely.prepare(flood)
+            sub = net["geom"].iloc[idx]
+            if rule == "midpoint":
+                mid = sub.interpolate(0.5, normalized=True)
+                ok = shapely.contains_xy(flood, mid.x.to_numpy(), mid.y.to_numpy())
+            elif rule == "half":
+                inter = shapely.length(shapely.intersection(sub.values, flood))
+                ok = inter >= 0.5 * sub.length.to_numpy()
+            else:
+                raise ValueError(f"unknown closure rule {rule!r}")
+            mask[idx[ok]] = True
+    return mask & ~net["span"]
 
 
 def minutes_to_nearest(net, closed, source_nodes):
@@ -189,7 +210,7 @@ def label_olu(blocks, olu):
 
 # ------------------------------------------------------------------ analysis
 
-def analyze(edges, nodes, blocks, fire, hosp, flood_base, flood_en, olu, bench, snap_max_m=300):
+def analyze(edges, nodes, blocks, fire, hosp, flood_base, flood_en, olu, bench, snap_max_m=300, closure_rule="half"):
     net = prepare_network(edges, nodes)
     study = shapely.simplify(flood_en, 5).buffer(BUFFER_M)
     blocks = blocks.iloc[blocks.sindex.query(study, predicate="intersects")].copy()
@@ -200,8 +221,8 @@ def analyze(edges, nodes, blocks, fire, hosp, flood_base, flood_en, olu, bench, 
     blocks["snap_m"] = d
     node_of = np.asarray(node_of)
 
-    closed = {"base": closed_edges(net, flood_base), "en": closed_edges(net, flood_en)}
-    print(f"  closed road segments: baseline {closed['base'].sum():,}, El Nino {closed['en'].sum():,} "
+    closed = {"base": closed_edges(net, flood_base, closure_rule), "en": closed_edges(net, flood_en, closure_rule)}
+    print(f"  closure rule '{closure_rule}': closed road segments: baseline {closed['base'].sum():,}, El Nino {closed['en'].sum():,} "
           f"of {len(net['u']):,} (bridges/tunnels kept)")
 
     def facility_nodes(fac, flood):
@@ -228,6 +249,8 @@ def analyze(edges, nodes, blocks, fire, hosp, flood_base, flood_en, olu, bench, 
     out["hosp_no_route"] = ~np.isfinite(out["hosp_t_en"]) & np.isfinite(out["hosp_t_base"])
     # A block whose nearest road node is far away is not really on the network we
     # downloaded (edge of the region, marsh, island): its time would be meaningless.
+    shapely.prepare(flood_en)
+    out["in_flood_en"] = shapely.contains_xy(flood_en, out.geometry.x.to_numpy(), out.geometry.y.to_numpy())
     out["off_network"] = out["snap_m"] > OFF_NETWORK_M
     if out["off_network"].any():
         print(f"  WARNING: {int(out['off_network'].sum())} blocks ({out.loc[out['off_network'], 'people'].sum():,.0f} people) "
@@ -246,6 +269,10 @@ def summarize(b):
              "fire_lose_pct": 100 * p[g["lose"]].sum() / p.sum() if p.sum() else np.nan,
              "fire_crosses": p[g["fire_cat"] == "crosses"].sum(),
              "fire_no_route": p[g["fire_cat"] == "no route"].sum(),
+             # directly exposed = the home's own block point is inside the El Nino flood;
+             # isolated = outside the flood but every road out is closed
+             "fire_no_route_inside_flood": p[(g["fire_cat"] == "no route") & g["in_flood_en"]].sum(),
+             "fire_no_route_outside_flood": p[(g["fire_cat"] == "no route") & ~g["in_flood_en"]].sum(),
              "fire_already_beyond": p[g["fire_cat"] == "already beyond"].sum(),
              "fire_p90_added_min": weighted_percentile(g["fire_added_min"], p, 0.9),
              "hosp_no_route_people": p[g["hosp_no_route"]].sum(),
@@ -266,6 +293,9 @@ def main():
     p.add_argument("--elnino-ft", type=float, default=2.5)
     p.add_argument("--fire-benchmark-min", type=float, default=4.0)
     p.add_argument("--slr-gpkg", type=Path, default=DATA / "CA_SFBay_slr_final_dist.gpkg")
+    p.add_argument("--closure-rule", choices=["touch", "midpoint", "half"], default="half",
+                   help="when a flooded road closes: half = at least half its length is flooded (default), "
+                        "midpoint, or touch (any contact; strictest, use as a sensitivity run)")
     p.add_argument("--include-standby", action="store_true",
                    help="also route to the 2 hospitals with only a Standby ED (sensitivity run)")
     p.add_argument("--county", nargs="*", help="only blocks in these 3-digit county FIPS (for a quick test)")
@@ -293,10 +323,15 @@ def main():
     flood_en = load_flood(args.slr_gpkg, args.elnino_ft, bounds)
 
     print("Routing")
-    res = analyze(edges, nodes, blocks, fire, hosp, flood_base, flood_en, olu, args.fire_benchmark_min)
+    res = analyze(edges, nodes, blocks, fire, hosp, flood_base, flood_en, olu, args.fire_benchmark_min,
+                  closure_rule=args.closure_rule)
     table = summarize(res)
 
     tag = f"{args.baseline_ft:g}_{args.elnino_ft:g}ft_fire{args.fire_benchmark_min:g}min".replace(".", "p")
+    if args.closure_rule != "half":
+        tag += f"_{args.closure_rule}"
+    if args.include_standby:
+        tag += "_standby"
     OUT.mkdir(exist_ok=True)
     flat = res.copy()
     for c in ("fire_t_base", "fire_t_en", "hosp_t_base", "hosp_t_en", "fire_added_min", "hosp_added_min"):
@@ -306,7 +341,7 @@ def main():
     table.to_csv(OUT / f"access_by_olu_{tag}.csv", index=False)
     print(f"\nWrote outputs/access_blocks_{tag}.csv/.gpkg and access_by_olu_{tag}.csv")
     print(table.head(10)[["olu_name", "study_people", "fire_lose_people", "fire_lose_pct", "fire_no_route",
-                          "fire_p90_added_min", "hosp_p90_added_min"]].to_string(index=False))
+                          "fire_no_route_inside_flood", "fire_p90_added_min", "hosp_p90_added_min"]].to_string(index=False))
 
 
 if __name__ == "__main__":
