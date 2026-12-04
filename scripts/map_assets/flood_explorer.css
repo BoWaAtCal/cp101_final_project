@@ -1,0 +1,53 @@
+/* Styles for the rising-water map (scripts/make_flood_explorer.py). */
+.fe-panel {
+  background: rgba(255, 255, 255, 0.95);
+  border-radius: 8px;
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.25);
+  padding: 10px 12px;
+  font: 13px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: #222;
+}
+.fe-panel h3 { margin: 0 0 6px; font-size: 14px; }
+.fe-panel label { display: block; margin: 3px 0; cursor: pointer; }
+.fe-panel select { margin: 2px 0 6px 20px; font-size: 12px; }
+.fe-legend { margin: 4px 0 6px 20px; }
+.fe-legend span { display: inline-block; width: 14px; height: 10px; margin-right: 4px; vertical-align: middle; }
+.fe-legend div { font-size: 11px; }
+.fe-swatch { display: inline-block; width: 12px; height: 10px; margin-right: 4px; vertical-align: middle; }
+
+/* stats box, top right */
+.fe-stats { min-width: 210px; }
+.fe-stats .fe-level { font-size: 22px; font-weight: 700; color: #1f5fa8; }
+.fe-stats .fe-level-label { font-size: 12px; color: #555; margin-bottom: 6px; }
+.fe-stats table { border-collapse: collapse; width: 100%; }
+.fe-stats td { padding: 1px 0; }
+.fe-stats td:last-child { text-align: right; font-weight: 600; padding-left: 10px; }
+.fe-stats .fe-note { font-size: 11px; color: #666; margin-top: 6px; max-width: 220px; }
+
+/* slider, bottom center */
+.fe-slider {
+  position: absolute; bottom: 28px; left: 50%; transform: translateX(-50%);
+  z-index: 1000; width: min(560px, 80%); text-align: center;
+}
+.fe-slider-row { display: flex; align-items: center; gap: 10px; }
+.fe-slider input[type=range] { flex: 1; }
+.fe-play {
+  border: none; background: #1f5fa8; color: #fff; border-radius: 50%;
+  width: 34px; height: 34px; font-size: 14px; cursor: pointer; flex: none;
+}
+.fe-ticks { display: flex; justify-content: space-between; font-size: 11px; color: #444; margin: 2px 44px 0 44px; }
+.fe-ticks span { width: 0; white-space: nowrap; display: flex; flex-direction: column; align-items: center; }
+.fe-ticks em { font-style: normal; color: #1f5fa8; font-weight: 600; }
+
+/* explanatory labels (data/map_annotations.csv) */
+.fe-annotation { max-width: 220px; white-space: normal; font-size: 12px; }
+.fe-annotation b { display: block; }
+
+/* hospital + fire station icons */
+.fe-fac { position: relative; display: inline-block; background: none; border: none; }
+.fe-fac svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.fe-fac-wet { border-radius: 6px; box-shadow: 0 0 0 2px #fff, 0 0 0 4px #c62828; }
+.fe-fac-legend i.fe-fac { width: 14px; height: 14px; margin-right: 6px; vertical-align: middle; }
+.fe-fac-legend i.fe-fac-wet { width: 16px; height: 16px; margin: 3px 8px 3px 2px; }
+.fe-fac-row { display: flex; align-items: flex-start; max-width: 230px; }
+.fe-fac-row .fe-fac-text { line-height: 1.3; flex: 1; }
