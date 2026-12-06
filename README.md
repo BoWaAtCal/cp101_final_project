@@ -214,7 +214,7 @@ levels are in MHHW, a station-local tidal datum, not an elevation.
 
 ### Figures (`outputs/`)
 
-One map and five charts, each with a one-sentence caption:
+One map and four charts, each with a one-sentence caption:
 
 | Figure | Caption |
 |---|---|
@@ -223,7 +223,6 @@ One map and five charts, each with a one-sentence caption:
 | `historical_analysis/el_nino_historical_visualizations.png`, A | How much higher the 95th-percentile and maximum hourly water levels (ft) were in three past El Niño winters than in the nearest neutral winter, against our +1 ft assumption. |
 | same, B | Winter El Niño strength (RONI) against the 95th-percentile high-water anomaly (ft) for the three events, which is descriptive only with n = 3. |
 | same, C | Monthly maximum predicted astronomical high tide (ft above MHHW) at the four stations for Nov 2026-Mar 2027, peaking in December. |
-| same, D | The 10 OLUs with the most people exposed under the 2.5 ft scenario. |
 
 More detail:
 
@@ -238,15 +237,15 @@ More detail:
   quoted in earlier drafts (about 78,000 exposed, 11,000 "high-SVI") no
   longer apply.**
 
-- `historical_analysis/el_nino_historical_visualizations.png`: Four
-  panels on the El Niño side of the project. Top left compares water
+- `historical_analysis/el_nino_historical_visualizations.png`: Three
+  panels on the El Niño side of the project. Panel A compares water
   levels in three past El Niño winters to nearby normal winters. Only
   1982-83 went past our +1 ft assumption, and 2015-16 barely moved.
-  Top right plots El Niño strength (RONI) against the high-water bump.
+  Panel B plots El Niño strength (RONI) against the high-water bump.
   With only three winters, this just describes those events and can't
-  be used to predict anything. Bottom left shows predicted tide peaks
-  for this winter, which are highest in December and January. Bottom
-  right ranks the OLUs by people exposed.
+  be used to predict anything. Panel C shows predicted tide peaks
+  for this winter, which are highest in December and January. (People
+  exposed by OLU is in `exposure_map_2_5ft.png`.)
 
 ### Work In Progress (not built yet)
 
