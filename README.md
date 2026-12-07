@@ -143,6 +143,7 @@ python scripts/access_routing.py                     # 1.5 vs 2.5 ft; --fire-ben
 python scripts/make_flood_explorer.py
 python scripts/make_access_map.py
 python scripts/make_access_charts.py
+python scripts/make_slide_figures.py                # slide-sized versions
 
 # 6. Historical El Niño check
 python scripts/run_historical_analysis.py
@@ -214,6 +215,8 @@ the NOAA APIs return today.
   maps (assets in `scripts/map_assets/`).
 - `make_access_charts.py` -- two static charts of who loses fire-station
   access, built from the access outputs (no GIS re-run).
+- `make_slide_figures.py` -- slide-sized versions (large text, no titles or
+  footnotes) of the exposure map and both access charts, in `outputs/slides/`.
 - `run_historical_analysis.py` -- compares each strong El Niño winter
   (1982-83, 1997-98, 2015-16) with the nearest preceding ENSO-neutral winter
   at the same station. The neutral-winter tide data are saved in
