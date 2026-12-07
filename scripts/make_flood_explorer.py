@@ -15,7 +15,6 @@ Inputs:
     data/processed/olu_primary.gpkg            30 shoreline zones (OLUs)
     data/processed/block_groups_bayarea.gpkg   population + 4 vulnerable-group shares
     data/processed/roads_bayarea.gpkg          TIGER roads
-    data/processed/bay_trail.gpkg              Bay Trail
     data/processed/hospitals_bayarea.gpkg      hospitals with an ER
     data/processed/fire_stations_bayarea.gpkg  fire stations
     data/map_annotations.csv                   optional explanatory labels (see below)
@@ -175,7 +174,7 @@ class Sources:
 
     def __init__(self, olu):
         self.olu = olu
-        self._pop = self._roads = self._trail = None
+        self._pop = self._roads = None
 
     @property
     def pop(self):
@@ -193,14 +192,8 @@ class Sources:
             self._roads = gpd.read_file(PROCESSED / "roads_bayarea.gpkg", columns=["MTFCC"])
         return self._roads
 
-    @property
-    def trail(self):
-        if self._trail is None:
-            self._trail = gpd.read_file(PROCESSED / "bay_trail.gpkg", columns=["segment_nu"])
-        return self._trail
 
-
-def web_ready(k, flood, people, road_pieces, trail_pieces, src, fac):
+def web_ready(k, flood, people, road_pieces, src, fac):
     """Turn one level's GIS results into small, map-ready pieces (this is what gets cached)."""
     bg = people.groupby("GEOID")[list(GROUP_NAMES)].sum()
     bg = bg[bg["people"] >= 0.5]
@@ -210,7 +203,6 @@ def web_ready(k, flood, people, road_pieces, trail_pieces, src, fac):
 
     per_olu = people.groupby("olu_id")[list(GROUP_NAMES)].sum()
     per_olu["road_mi"] = road_pieces.groupby("olu_id")["clip_mi"].sum()
-    per_olu["trail_mi"] = trail_pieces.groupby("olu_id")["clip_mi"].sum()
     per_olu["acres"] = flood.set_index("olu_id").area / ex.M2_PER_ACRE
 
     # which facilities sit in this level's flood (point-in-polygon against the small pieces)
@@ -222,12 +214,10 @@ def web_ready(k, flood, people, road_pieces, trail_pieces, src, fac):
         "block_groups": to_geojson(bg_shapes, SIMPLIFY_M["block_groups"],
                                    ["GEOID", "pop", "pct_flooded_people", *GROUP_NAMES]),
         "roads": to_geojson(road_pieces, SIMPLIFY_M["lines"], []),
-        "trail": to_geojson(trail_pieces, SIMPLIFY_M["lines"], []),
         "totals": {
             **{g: round(float(bg[g].sum())) for g in GROUP_NAMES},
             "acres": round(float(per_olu["acres"].sum())),
             "road_mi": round(float(road_pieces["clip_mi"].sum()), 1),
-            "trail_mi": round(float(trail_pieces["clip_mi"].sum()), 1),
         },
         "per_olu": per_olu,
         "flooded_facilities": sorted(set(hits["fac_key"])),
@@ -243,10 +233,14 @@ def compute_level(lv, args, src, fac):
         r = pd.read_pickle(cache)
         if r.get("version") == CACHE_VERSION:
             print("  cached")
+            # caches written before the Bay Trail was dropped still carry it
+            r.pop("trail", None)
+            r["totals"].pop("trail_mi", None)
+            r["per_olu"] = r["per_olu"].drop(columns="trail_mi", errors="ignore")
             return r
         # older cache format (raw GIS results): convert it once instead of redoing the overlays
         print("  converting older cache file (one time)...")
-        r = web_ready(k, r["flood"], r["people"], r["roads"], r["trail"], src, fac)
+        r = web_ready(k, r["flood"], r["people"], r["roads"], src, fac)
         pd.to_pickle(r, cache)
         return r
     t0 = time.time()
@@ -257,9 +251,8 @@ def compute_level(lv, args, src, fac):
     people = exposed_people(src.pop, parts)
     print(f"  people overlay done  [{time.time() - t0:.0f}s]")
     road_pieces = clip_lines_fast(src.roads, parts)
-    trail_pieces = clip_lines_fast(src.trail, parts)
-    print(f"  roads + trail clipped  [{time.time() - t0:.0f}s]")
-    r = web_ready(k, flood, people, road_pieces, trail_pieces, src, fac)
+    print(f"  roads clipped  [{time.time() - t0:.0f}s]")
+    r = web_ready(k, flood, people, road_pieces, src, fac)
     print(f"  simplified for the web  [{time.time() - t0:.0f}s]")
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
     pd.to_pickle(r, cache)
@@ -288,7 +281,7 @@ def build_data(args):
 
     levels = available_levels(args.slr_gpkg, args.levels)
     data = {"levels": levels, "labels": {level_key(k): v for k, v in LEVEL_LABELS.items()},
-            "groups": GROUP_NAMES, "flood": {}, "block_groups": {}, "roads": {}, "trail": {},
+            "groups": GROUP_NAMES, "flood": {}, "block_groups": {}, "roads": {},
             "totals": {}}
     olu_stats = []
     fac["flood_from"] = None
@@ -296,7 +289,7 @@ def build_data(args):
         k = level_key(lv)
         print(f"Water level {k} ft  ({n} of {len(levels)})")
         r = compute_level(lv, args, src, fac)
-        for layer in ["flood", "block_groups", "roads", "trail", "totals"]:
+        for layer in ["flood", "block_groups", "roads", "totals"]:
             data[layer][k] = r[layer]
         olu_stats.append(r["per_olu"].add_suffix(f"@{k}"))
         fac.loc[fac["fac_key"].isin(r["flooded_facilities"]), "flood_from"] = lv
