@@ -10,7 +10,7 @@ window.addEventListener("load", function () {
   const state = {
     i: 0,                       // index into levels
     colorBy: "people",
-    show: { flood: true, residents: true, roads: false, trail: false, olu: true, facilities: true },
+    show: { flood: true, residents: true, roads: false, olu: true, facilities: true },
   };
   const level = () => levels[state.i];
 
@@ -27,7 +27,7 @@ window.addEventListener("load", function () {
   }
 
   // ------------------------------------------------------------ layers, one per water level
-  const layers = { flood: {}, residents: {}, roads: {}, trail: {} };
+  const layers = { flood: {}, residents: {}, roads: {} };
   levels.forEach((k) => {
     layers.flood[k] = L.geoJSON(D.flood[k], {
       pane: "floodPane", interactive: false,
@@ -40,9 +40,6 @@ window.addEventListener("load", function () {
     });
     layers.roads[k] = L.geoJSON(D.roads[k], {
       pane: "linePane", interactive: false, style: { color: "#c62828", weight: 2 },
-    });
-    layers.trail[k] = L.geoJSON(D.trail[k], {
-      pane: "linePane", interactive: false, style: { color: "#1b7f3b", weight: 3 },
     });
   });
 
@@ -74,7 +71,6 @@ window.addEventListener("load", function () {
       <table>${rows}
         <tr><td>Flooded land</td><td>${fmt(v("acres"))} acres</td></tr>
         <tr><td>Flooded roads</td><td>${v("road_mi").toFixed(1)} mi</td></tr>
-        <tr><td>Flooded Bay Trail</td><td>${v("trail_mi").toFixed(1)} mi</td></tr>
       </table><div class="fe-note">Groups overlap, so they don't add up.</div></div>`;
   }
 
@@ -144,8 +140,6 @@ window.addEventListener("load", function () {
       <div class="fe-legend" id="fe-legend"></div>
       <label><input type="checkbox" data-layer="roads">
         <span class="fe-swatch" style="background:#c62828"></span>Flooded roads</label>
-      <label><input type="checkbox" data-layer="trail">
-        <span class="fe-swatch" style="background:#1b7f3b"></span>Flooded Bay Trail</label>
       <label><input type="checkbox" data-layer="olu" checked>
         Shoreline zones (click for numbers)</label>
       <label><input type="checkbox" data-layer="facilities" checked>
@@ -196,7 +190,6 @@ window.addEventListener("load", function () {
         <tr><td>Residents in flood zone</td><td>${fmt(t.people)}</td></tr>${groupRows}
         <tr><td>Flooded land</td><td>${fmt(t.acres)} acres</td></tr>
         <tr><td>Flooded roads</td><td>${t.road_mi.toFixed(1)} mi</td></tr>
-        <tr><td>Flooded Bay Trail</td><td>${t.trail_mi.toFixed(1)} mi</td></tr>
         <tr><td>Fire stations flooded</td><td>${t.fire_flooded}</td></tr>
         <tr><td>Hospitals (ER) flooded</td><td>${t.hosp_flooded}</td></tr>
       </table>
@@ -243,7 +236,7 @@ window.addEventListener("load", function () {
   function render() {
     const k = level();
     range.value = state.i;
-    ["flood", "residents", "roads", "trail"].forEach((name) =>
+    ["flood", "residents", "roads"].forEach((name) =>
       levels.forEach((lv) => toggle(layers[name][lv], state.show[name] && lv === k)));
     toggle(olu, state.show.olu);
     toggle(facilities, state.show.facilities);

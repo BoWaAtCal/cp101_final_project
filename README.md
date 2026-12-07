@@ -54,12 +54,6 @@ them yourself per the project doc, they're too big for the repo):
   offset. Writes `data/processed/tide_levels_navd88.csv` and
   `data/raw/RONI.ascii.txt`. **See `docs/datum_handling.md`** for why this
   conversion is station-specific and not a single Bay-wide number.
-- `fetch_bay_trail.py` -- downloads the Bay Trail layer from the MTC
-  feature service (`where=1=1&outFields=*&f=geojson`), writes the raw
-  pull to `data/raw/bay_trail.geojson` and a reprojected version to
-  `data/processed/bay_trail.gpkg`. Checks for the segment-4032 duplicate
-  the planning doc warns about (none found in the raw pull -- see the
-  script's docstring for what that does and doesn't mean).
 - `fetch_2026_27_predictions.py` -- downloads CO-OPS high/low tide
   *predictions* (not observations) for Nov 2026-Mar 2027, the same 4
   stations, converted to NAVD88 the same way as `fetch_tide_levels.py`.
@@ -68,7 +62,7 @@ them yourself per the project doc, they're too big for the repo):
   scenario on top of -- it does not build that scenario itself.
 - `exposure_by_olu.py` -- **step 6, exposure analysis.** Overlays the NOAA
   inundation layer (default 2.5 ft, per `docs/scenario_water_level.md`;
-  `--scenario-ft` picks another) on population, roads and the Bay Trail,
+  `--scenario-ft` picks another) on population and roads,
   and totals everything by OLU into one table:
   `outputs/exposure_by_olu_<scenario>.csv` (+ a `.gpkg` with the OLU
   polygons for mapping). Metrics: acres flooded, people exposed, exposed
@@ -117,7 +111,7 @@ python scripts/visualize_historical_analysis.py
 ```
 
 The NOAA / MTC download scripts (`fetch_tide_levels.py`,
-`fetch_2026_27_predictions.py`, `fetch_bay_trail.py`) are optional: their
+`fetch_2026_27_predictions.py`) are optional: their
 outputs are already saved in `data/raw/` and `data/processed/`, and
 re-running them needs internet access and overwrites those files with
 whatever the APIs return today.
@@ -140,7 +134,6 @@ winters' tide data (1981-82, 1996-97, 2013-14) are saved in
 | `Roads/tl_2025_<county>_roads.zip` | Census TIGER/Line 2025 roads, 9 counties | Committed; from https://www2.census.gov/geo/tiger/TIGER2025/ROADS/ |
 | `raw/census/` | TIGER 2022 block groups (2020 boundaries) + ACS 2020-24 table B01003 | Block groups committed; the ACS file is created by `scripts/fetch_acs_blockgroups.py` |
 | `raw/tide_levels/`, `raw/RONI.ascii.txt` | NOAA CO-OPS API, NOAA CPC | Downloaded by `fetch_tide_levels.py`, `fetch_2026_27_predictions.py`, `run_historical_analysis.py` |
-| `raw/bay_trail.geojson` | MTC Bay Trail feature service | Downloaded by `fetch_bay_trail.py` |
 
 ## Data cleaning
 
@@ -156,7 +149,6 @@ full run. The scripts print these counts when they run.
 | Block-group population | `prep_block_groups.py` | Joined ACS population to block-group shapes | 5,187 | 0 unmatched in either direction |
 | Block-group vulnerable groups | `fetch_acs_blockgroups.py`, `prep_block_groups.py` | ACS 2020-24 block-group counts (B01001 65+, B25044 no vehicle, C17002 below 150% poverty, C16002 limited-English households) divided by each table's universe to get a share; Census negative codes = no estimate; shares outside 0-1 stop the script; empty share (universe 0) counted as 0 | 5,187 | printed by the fetch script (block groups with no share) |
 | Roads | `data_processing.py` | Merged 9 county files, reprojected; nothing removed | 151,426 → 151,426 | 0 |
-| Bay Trail | `fetch_bay_trail.py`, `exposure_by_olu.py` | Checked for the known segment-4032 duplicate in the source and again after the OLU join | 683 → 683 | 0 duplicates |
 | NOAA flood polygons (2.5 ft) | `exposure_by_olu.py` | Repaired invalid geometries, dropped non-polygon pieces | 1,523 → 1,523 | 0 |
 | Tide observations | `fetch_tide_levels.py` | Dropped hours with a blank water level | 48,744 → 48,744 | 0 blank hours |
 | Tide observations | `fetch_tide_levels.py` | Station-winters NOAA has no data for | 16 → 14 | 2 missing (Richmond and Redwood City 1982-83) |
@@ -173,7 +165,7 @@ NOAA has no verified data after Dec 31, 2023.
 - **`olu_primary.gpkg`** -- 30 rows, one polygon per OLU (shoreline + the
   land behind it). **Use this as the join skeleton** for ranking: intersect
   flood polygons / SVI tracts / roads against this to get
-  per-OLU totals (acres flooded, people exposed, road/trail miles flooded).
+  per-OLU totals (acres flooded, people exposed, road miles flooded).
 - `olu_all_components.gpkg` -- all 89 rows: each OLU's `Primary`,
   `Submerged`, and `Contributing watershed` polygons, kept for reference
   in case the watershed or submerged extents are needed.
@@ -186,7 +178,6 @@ NOAA has no verified data after Dec 31, 2023.
 - `tide_levels_navd88.csv` -- hourly tide gauge water levels for 4
   stations x 4 candidate winters, converted to NAVD88. See
   `docs/datum_handling.md`.
-- `bay_trail.gpkg` -- 683 Bay Trail segments (560.5 mi total), reprojected.
 - `tide_predictions_2026_27_navd88.csv` -- 2,332 predicted high/low tides
   (4 stations x Nov 2026-Mar 2027), converted to NAVD88. Highest predicted
   peaks cluster around late Dec 2026 / late Jan 2027, consistent with
@@ -214,16 +205,15 @@ levels are in MHHW, a station-local tidal datum, not an elevation.
 
 ### Figures (`outputs/`)
 
-One map and five charts, each with a one-sentence caption:
+One map and four charts, each with a one-sentence caption:
 
 | Figure | Caption |
 |---|---|
 | `exposure_map_2_5ft.png`, left (map) | People living in the 2.5 ft-above-MHHW flood extent in each OLU, area-weighted from block groups (Suisun and Carquinez hatched: no NOAA SF Bay coverage). |
-| `exposure_map_2_5ft.png`, right (bar chart) | The 12 OLUs with the most people exposed at 2.5 ft, with the exposed people in each of the four vulnerable groups beside them (groups overlap), and flooded road and Bay Trail miles. |
+| `exposure_map_2_5ft.png`, right (bar chart) | The 12 OLUs with the most people exposed at 2.5 ft, with the exposed people in each of the four vulnerable groups beside them (groups overlap) and flooded road miles. |
 | `historical_analysis/el_nino_historical_visualizations.png`, A | How much higher the 95th-percentile and maximum hourly water levels (ft) were in three past El Niño winters than in the nearest neutral winter, against our +1 ft assumption. |
 | same, B | Winter El Niño strength (RONI) against the 95th-percentile high-water anomaly (ft) for the three events, which is descriptive only with n = 3. |
 | same, C | Monthly maximum predicted astronomical high tide (ft above MHHW) at the four stations for Nov 2026-Mar 2027, peaking in December. |
-| same, D | The 10 OLUs with the most people exposed under the 2.5 ft scenario. |
 
 More detail:
 
@@ -238,15 +228,15 @@ More detail:
   quoted in earlier drafts (about 78,000 exposed, 11,000 "high-SVI") no
   longer apply.**
 
-- `historical_analysis/el_nino_historical_visualizations.png`: Four
-  panels on the El Niño side of the project. Top left compares water
+- `historical_analysis/el_nino_historical_visualizations.png`: Three
+  panels on the El Niño side of the project. Panel A compares water
   levels in three past El Niño winters to nearby normal winters. Only
   1982-83 went past our +1 ft assumption, and 2015-16 barely moved.
-  Top right plots El Niño strength (RONI) against the high-water bump.
+  Panel B plots El Niño strength (RONI) against the high-water bump.
   With only three winters, this just describes those events and can't
-  be used to predict anything. Bottom left shows predicted tide peaks
-  for this winter, which are highest in December and January. Bottom
-  right ranks the OLUs by people exposed.
+  be used to predict anything. Panel C shows predicted tide peaks
+  for this winter, which are highest in December and January. (People
+  exposed by OLU is in `exposure_map_2_5ft.png`.)
 
 ### Work In Progress (not built yet)
 

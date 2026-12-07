@@ -1,6 +1,6 @@
 """
 Step 6: exposure analysis -- overlay the inundation layer on population,
-roads, and the Bay Trail, and total everything by OLU into one table.
+and roads, and total everything by OLU into one table.
 
 Usage:
     source .venv/bin/activate
@@ -16,7 +16,6 @@ Inputs:
                                            (see POPULATION below)
     data/processed/svi_bayarea_tracts.gpkg SVI percentages for the four vulnerable groups
     data/processed/roads_bayarea.gpkg      TIGER roads
-    data/processed/bay_trail.gpkg          Bay Trail
 
 Outputs:
     outputs/exposure_by_olu_<scenario>.csv   one row per OLU, one column per metric
@@ -202,21 +201,6 @@ def road_miles(roads, polys, prefix):
         **{f"{prefix}road_mi": ("clip_mi", "sum"), f"{prefix}major_road_mi": ("major_mi", "sum")})
 
 
-def trail_miles(trail, polys, prefix):
-    t = clip_lines(trail, polys)
-    # Planning-doc quirk: segment 4032 used to appear twice in the service.
-    # fetch_bay_trail.py found no duplicates in the source; re-check after the
-    # join, since a duplicated *row* would show up here as the same segment
-    # twice within one OLU (straddling two OLUs is fine -- different pieces).
-    dupes = t.duplicated(subset=["segment_nu", "olu_id"])
-    if dupes.any():
-        print(f"  WARNING: dropping {dupes.sum()} duplicated trail segment rows: "
-              f"{sorted(t.loc[dupes, 'segment_nu'].unique())}")
-        t = t[~dupes]
-    return t.groupby("olu_id").agg(
-        **{f"{prefix}trail_mi": ("clip_mi", "sum"), f"{prefix}trail_segments": ("segment_nu", "nunique")})
-
-
 # ---------------------------------------------------------------- main
 
 def main():
@@ -228,7 +212,6 @@ def main():
     olu = gpd.read_file(PROCESSED / "olu_primary.gpkg")[["olu_id", "olu_name", "geometry"]]
     svi = gpd.read_file(PROCESSED / "svi_bayarea_tracts.gpkg")
     roads = gpd.read_file(PROCESSED / "roads_bayarea.gpkg")
-    trail = gpd.read_file(PROCESSED / "bay_trail.gpkg")
     pop, unit = load_population(args, svi)
 
     print(f"Building the {args.scenario_ft:g} ft flood extent by OLU")
@@ -242,13 +225,11 @@ def main():
     for polys, prefix in [(olu, "olu_"), (flood, "")]:
         table = table.join(area_weighted_people(pop, polys, prefix))
         table = table.join(road_miles(roads, polys, prefix))
-        table = table.join(trail_miles(trail, polys, prefix))
 
     table = table.fillna(0.0)
     table["pct_flooded"] = 100 * table["flooded_acres"] / table["olu_acres"]
     table["pct_people_exposed"] = 100 * table["people"] / table["olu_people"].replace(0, np.nan)
     table["pct_road_flooded"] = 100 * table["road_mi"] / table["olu_road_mi"].replace(0, np.nan)
-    table["pct_trail_flooded"] = 100 * table["trail_mi"] / table["olu_trail_mi"].replace(0, np.nan)
     table["scenario_ft"] = args.scenario_ft
     table["pop_unit"] = unit
 
@@ -256,9 +237,8 @@ def main():
             "flooded_acres", "pct_flooded",
             "people", *[f"{g}_people" for g in GROUPS], "pct_people_exposed",
             "road_mi", "major_road_mi", "pct_road_flooded",
-            "trail_mi", "trail_segments", "pct_trail_flooded",
             "olu_acres", "olu_people", *[f"olu_{g}_people" for g in GROUPS], "olu_road_mi", "olu_major_road_mi",
-            "olu_trail_mi", "olu_trail_segments", "pop_unit"]
+            "pop_unit"]
     table = table[cols].sort_values("people", ascending=False).round(2)
 
     csv_path = OUT_DIR / f"exposure_by_olu_{tag}.csv"
@@ -267,13 +247,12 @@ def main():
         OUT_DIR / f"exposure_by_olu_{tag}.gpkg", driver="GPKG")
 
     print(f"\nWrote {csv_path}")
-    total = table[["flooded_acres", "people", *[f"{g}_people" for g in GROUPS], "road_mi", "trail_mi"]].sum()
+    total = table[["flooded_acres", "people", *[f"{g}_people" for g in GROUPS], "road_mi"]].sum()
     groups_txt = ", ".join(f"{g} {total[f'{g}_people']:,.0f}" for g in GROUPS)
     print(f"Bay-wide: {total.flooded_acres:,.0f} acres, {total.people:,.0f} people "
-          f"(groups overlap, do not add: {groups_txt}), {total.road_mi:,.1f} road mi, "
-          f"{total.trail_mi:,.1f} Bay Trail mi")
+          f"(groups overlap, do not add: {groups_txt}), {total.road_mi:,.1f} road mi")
     print("\nTop 10 OLUs by people exposed:")
-    print(table.head(10)[["olu_name", "flooded_acres", "people", *[f"{g}_people" for g in GROUPS], "road_mi", "trail_mi"]]
+    print(table.head(10)[["olu_name", "flooded_acres", "people", *[f"{g}_people" for g in GROUPS], "road_mi"]]
           .to_string())
 
 

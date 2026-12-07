@@ -16,7 +16,7 @@ Outputs:
     data/processed/olu_primary.gpkg
         30 rows, one per OLU (the "Primary" component: shoreline + the land
         behind it). THIS is the layer to use as the join skeleton for
-        ranking -- intersect flood polygons / SVI tracts / roads / Bay Trail
+        ranking -- intersect flood polygons / SVI tracts / roads
         against this to get per-OLU totals.
     data/processed/olu_all_components.gpkg
         All 89 rows, all 3 component types per OLU (Primary, Submerged,
