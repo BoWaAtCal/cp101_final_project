@@ -139,9 +139,10 @@ python scripts/prep_blocks.py                        # 2020 blocks as points, sc
 python scripts/check_access_inputs.py                # optional: checks inputs before routing
 python scripts/access_routing.py                     # 1.5 vs 2.5 ft; --fire-benchmark-min 8 for the sensitivity run
 
-# 5. Interactive maps
+# 5. Interactive maps and access charts
 python scripts/make_flood_explorer.py
 python scripts/make_access_map.py
+python scripts/make_access_charts.py
 
 # 6. Historical El Niño check
 python scripts/run_historical_analysis.py
@@ -207,10 +208,12 @@ the NOAA APIs return today.
 - `check_access_inputs.py`, `test_access_routing.py`, `diag_roads_flood.py`
   -- input check, synthetic tests and a diagnostic for the routing step.
 
-**Maps and historical check**
+**Maps, charts and historical check**
 
 - `make_flood_explorer.py`, `make_access_map.py` -- the two interactive
   maps (assets in `scripts/map_assets/`).
+- `make_access_charts.py` -- two static charts of who loses fire-station
+  access, built from the access outputs (no GIS re-run).
 - `run_historical_analysis.py` -- compares each strong El Niño winter
   (1982-83, 1997-98, 2015-16) with the nearest preceding ENSO-neutral winter
   at the same station. The neutral-winter tide data are saved in
@@ -268,6 +271,8 @@ NOAA has no verified data after Dec 31, 2023.
 | `outputs/exposure_map_2_5ft.png` | Left: people exposed by OLU (Suisun and Carquinez hatched: no NOAA SF Bay coverage). Right: the 12 OLUs with the most people exposed, with each vulnerable group beside the total, and flooded road miles |
 | `outputs/access_by_olu_1p5_2p5ft_fire4min.csv` | Emergency access by OLU, plus an "ALL STUDY AREA" total row |
 | `outputs/access_blocks_1p5_2p5ft_fire4min.csv` / `.gpkg` | One row per census block: drive times at 1.5 and 2.5 ft and the access category. Quote OLU totals, not single blocks |
+| `outputs/access_loss_by_olu_1p5_2p5ft_fire4min.png` | People losing fire-station access in each OLU, split into no route and living inside the flood zone, no route but living outside it, and still reachable but over 4 minutes |
+| `outputs/access_groups_inside_outside_1p5_2p5ft_fire4min.png` | Share of each vulnerable group among people losing access, inside vs. outside the flood zone, against the study-area share (supporting question 3) |
 | `outputs/check_isolated_blocks.csv` | The largest blocks with no route, with map links, for spot-checking the routing |
 | `outputs/facilities_summary.csv` | Hospitals and fire stations by county and flood flag |
 | `outputs/historical_analysis/el_nino_historical_visualizations.png` | A: high-water increase in three past El Niño winters vs. the nearest neutral winter, against the +1 ft assumption. B: El Niño strength (RONI) vs. that increase (descriptive only, n = 3). C: monthly maximum predicted tide for Nov 2026 - Mar 2027, peaking in December |
