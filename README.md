@@ -27,8 +27,17 @@ layers are labeled in.
 | Level | What it represents | How it was picked |
 |---|---|---|
 | 0 ft | An ordinary day's high tide | NOAA's lowest layer; shown on the web map for reference |
-| **1.5 ft (baseline)** | This winter's highest **King Tide**, without El Niño | Highest predicted tide for 2026-27 is 1.392 ft at San Francisco (Dec 24, 2026); the nearest NOAA layer is 1.5 ft |
+| **1.5 ft (baseline)** | This winter's highest **King Tide**, without El Niño | Highest predicted high tide for Nov 2026 - Mar 2027 is 1.392 ft at San Francisco (Dec 24, 2026); the nearest NOAA layer is 1.5 ft |
 | **2.5 ft (El Niño)** | The same King Tide **+ 1 ft** for El Niño | 1.392 + 1.0 = 2.392 ft; the nearest NOAA layer is 2.5 ft |
+
+**Where the tide predictions come from:** NOAA's official astronomical tide
+predictions from CO-OPS (Tides & Currents, https://tidesandcurrents.noaa.gov),
+downloaded through its data API by `scripts/fetch_2026_27_predictions.py` for
+four stations: San Francisco (9414290), Alameda (9414750), Richmond (9414863)
+and Redwood City (9414523). They are high/low tides from the moon and sun's
+cycle only, with no weather, storm surge or El Niño, which is why El Niño is
+added separately. All four stations peak on Dec 24 (1.33-1.41 ft); San
+Francisco is used as the Bay-wide reference.
 
 The 1.5 ft baseline is **not** the normal daily rise of the tide: it is a
 King Tide, about 1.4 ft above an ordinary day's high tide. The +1 ft El Niño
@@ -218,7 +227,7 @@ the NOAA APIs return today.
 | `Roads/tl_2025_<county>_roads.zip` | Census TIGER/Line 2025 roads, 9 counties | Committed; from https://www2.census.gov/geo/tiger/TIGER2025/ROADS/ |
 | `raw/osm/` (gitignored) | OpenStreetMap drivable road network | Downloaded by `fetch_osm_inputs.py` |
 | `raw/facilities/` | California HCAI Licensed Healthcare Facility Listing; OpenStreetMap fire stations | Downloaded by `fetch_facilities.py` |
-| `raw/tide_levels/`, `raw/RONI.ascii.txt` | NOAA CO-OPS API, NOAA CPC | Downloaded by `fetch_tide_levels.py`, `fetch_2026_27_predictions.py`, `run_historical_analysis.py` |
+| `raw/tide_levels/`, `raw/RONI.ascii.txt` | NOAA CO-OPS Tides & Currents API (observed water levels, 2026-27 tide predictions, station datums), NOAA CPC (RONI) | Downloaded by `fetch_tide_levels.py`, `fetch_2026_27_predictions.py`, `run_historical_analysis.py` |
 | `SVI2022_CALIFORNIA_tract.gdb` | CDC/ATSDR Social Vulnerability Index 2022 | Committed. Only a fallback now (if the block-group file is missing) and the map's county outline; the four groups come from ACS |
 
 All processed layers are in **EPSG:26910** (UTM Zone 10N, meters). Water
