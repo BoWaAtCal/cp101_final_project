@@ -9,3 +9,4 @@ shapely==2.2.0
 matplotlib==3.10.9
 scipy==1.18.1
 osmnx==2.2.0
+folium==1.0.0

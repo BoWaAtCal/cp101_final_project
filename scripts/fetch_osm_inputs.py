@@ -3,6 +3,11 @@ Download the drivable road network from OpenStreetMap.
 
     python scripts/fetch_osm_inputs.py                 # whole study region (slow: 10-40 min)
     python scripts/fetch_osm_inputs.py --county 041    # one county first (Marin), to test
+    python scripts/fetch_osm_inputs.py --overpass-url https://overpass.kumi.systems/api   # force one server
+
+The public Overpass servers are often busy (502 / timeouts). The script tries
+each server in OVERPASS_SERVERS with a tiny test query, uses the first that
+answers, and moves on to the next one if the big download fails partway.
 
 What it downloads, for the region = 2.5 ft ocean-connected flood extent plus a
 margin (--margin-km, default 15 km, so routes can reach facilities outside the
@@ -18,7 +23,10 @@ stations come from scripts/fetch_facilities.py (docs/facilities.md).
 """
 
 import argparse
+import json
 import re
+import urllib.parse
+import urllib.request
 from pathlib import Path
 
 import geopandas as gpd
@@ -30,6 +38,27 @@ import shapely
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DATA = REPO_ROOT / "data"
 PROJ = "EPSG:26910"
+
+# public Overpass API servers, tried in this order (all serve the same OSM data)
+OVERPASS_SERVERS = [
+    "https://overpass-api.de/api",
+    "https://overpass.private.coffee/api",
+    "https://overpass.kumi.systems/api",
+    "https://maps.mail.ru/osm/tools/overpass/api",
+]
+
+
+def server_answers(url, timeout=45):
+    """Send a tiny query; True if the server gives back real data."""
+    q = urllib.parse.urlencode({"data": "[out:json][timeout:25];node(1);out;"}).encode()
+    req = urllib.request.Request(url.rstrip("/") + "/interpreter", data=q,
+                                 headers={"User-Agent": "cp101-final-project"})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return "elements" in json.loads(r.read().decode("utf-8"))
+    except Exception as e:  # noqa: BLE001
+        print(f"  {url}: no ({type(e).__name__}: {e})")
+        return False
 
 
 def find_layer(layers, kind, ft):
@@ -72,14 +101,35 @@ def main():
     p.add_argument("--margin-km", type=float, default=15)
     p.add_argument("--scenario-ft", type=float, default=2.5)
     p.add_argument("--slr-gpkg", type=Path, default=DATA / "CA_SFBay_slr_final_dist.gpkg")
+    p.add_argument("--overpass-url", nargs="+", default=OVERPASS_SERVERS,
+                   help="Overpass API server(s) to try, in order (default: 4 public servers)")
     args = p.parse_args()
 
     poly = region_polygon(args)
-    ox.settings.use_cache = True
-    ox.settings.timeout = 600
+    ox.settings.use_cache = True        # finished pieces are saved in ./cache, so a re-run resumes
+    ox.settings.requests_timeout = 600  # seconds per request (osmnx's default 180 is too short here)
 
     print("Road network (this is the slow part)")
-    G = ox.graph_from_polygon(poly, network_type="drive", simplify=True)
+    G, tried = None, []
+    for url in args.overpass_url:
+        print(f"Trying Overpass server {url}")
+        if not server_answers(url):
+            tried.append(url)
+            continue
+        ox.settings.overpass_url = url
+        # only the main server has the /status page osmnx uses to pace requests
+        ox.settings.overpass_rate_limit = "overpass-api.de" in url
+        try:
+            G = ox.graph_from_polygon(poly, network_type="drive", simplify=True)
+            print(f"  downloaded from {url}")
+            break
+        except Exception as e:  # noqa: BLE001  (timeouts, 5xx, empty answers)
+            print(f"  {url} failed partway: {type(e).__name__}: {e}\n  trying the next server")
+            tried.append(url)
+    if G is None:
+        raise SystemExit("No Overpass server worked: " + ", ".join(tried) + "\n"
+                         "They are public and sometimes all busy. Wait 15-30 minutes and run again, "
+                         "or check that your network/VPN isn't blocking them.")
     G = ox.routing.add_edge_speeds(G)
     G = ox.routing.add_edge_travel_times(G)
     path = DATA / "raw" / "osm" / "drive_network.graphml"
