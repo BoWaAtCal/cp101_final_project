@@ -1,16 +1,102 @@
-# CYPLAN 101 - Final Project
+# When Flooded Roads Become Barriers to Emergency Access
 
-This project looks at which parts of the Bay Area shoreline are most at risk
-of flooding during a King Tide in an El Niño winter. We used NOAA's sea level
-rise inundation maps to estimate flooding, then checked how many people
-(including four vulnerable groups: 65+, no vehicle, low income, limited English) and how many miles of road fall
-inside the flooded areas. Results are ranked and mapped by SFEI's 30
-Operational Landscape Units (OLUs), which split the Bay shoreline into
-segments.
+CYPLAN 101 final project · Enzo Chen, Matthew Chang, Bo Wang, Serena Xiao
+
+Bay Area flood maps show where water may reach, but not where flooded roads
+may cut off emergency access. This project measures both:
+
+> How does a 2.5-foot King Tide and El Niño flood scenario change direct flood
+> exposure and road-based access to hospitals and fire stations across the San
+> Francisco Bay Area, compared with a 1.5-foot baseline?
+
+Three supporting questions:
+
+1. Which shoreline areas have the greatest direct exposure?
+2. Which communities lose viable routes to emergency services?
+3. How many affected residents are outside the mapped flood zone?
+
+Results are summarized by SFEI's 30 **Operational Landscape Units (OLUs)**,
+which divide the Bay shoreline into connected shoreline systems.
+
+## Scenarios
+
+All water levels are in feet above **MHHW** (mean higher high water: the
+average height of each day's higher high tide), the unit NOAA's sea level rise
+layers are labeled in.
+
+| Level | What it represents | How it was picked |
+|---|---|---|
+| 0 ft | An ordinary day's high tide | NOAA's lowest layer; shown on the web map for reference |
+| **1.5 ft (baseline)** | This winter's highest **King Tide**, without El Niño | Highest predicted high tide for Nov 2026 - Mar 2027 is 1.392 ft at San Francisco (Dec 24, 2026); the nearest NOAA layer is 1.5 ft |
+| **2.5 ft (El Niño)** | The same King Tide **+ 1 ft** for El Niño | 1.392 + 1.0 = 2.392 ft; the nearest NOAA layer is 2.5 ft |
+
+**Where the tide predictions come from:** NOAA's official astronomical tide
+predictions from CO-OPS (Tides & Currents, https://tidesandcurrents.noaa.gov),
+downloaded through its data API by `scripts/fetch_2026_27_predictions.py` for
+four stations: San Francisco (9414290), Alameda (9414750), Richmond (9414863)
+and Redwood City (9414523). They are high/low tides from the moon and sun's
+cycle only, with no weather, storm surge or El Niño, which is why El Niño is
+added separately. All four stations peak on Dec 24 (1.33-1.41 ft); San
+Francisco is used as the Bay-wide reference.
+
+The 1.5 ft baseline is **not** the normal daily rise of the tide: it is a
+King Tide, about 1.4 ft above an ordinary day's high tide. The +1 ft El Niño
+increment follows MTC reviewer feedback. Our historical check
+(`run_historical_analysis.py`) found past strong El Niño winters raised
+winter high water by 0.27-0.69 ft (95th percentile) and up to 1.29 ft at the
+single highest hour (1982-83), so 2.5 ft is best read as an upper-end
+scenario. See `docs/scenario_water_level.md` and `docs/datum_handling.md`.
+
+## Key results
+
+**Direct exposure (2.5 ft)** -- `outputs/exposure_by_olu_2_5ft.csv`
+
+- 111,673 acres flooded, **79,344 people** in the flood zone, 321 road miles
+  flooded. Exposed people in each vulnerable group (groups overlap, so don't
+  add them): 65+ 12,072 · no vehicle 4,211 · below 150% poverty 11,985 ·
+  limited English 8,747.
+- **San Rafael** has the most people exposed: about **13,200**, or 47.4% of
+  the OLU's population. Next: Belmont-Redwood 9,633, Napa-Sonoma 8,821,
+  Stevens 7,502, Alameda Creek 7,044.
+- No hospital emergency department is in either flood zone. 5 fire stations
+  are inside the 2.5 ft zone (2 already at 1.5 ft); see `docs/facilities.md`.
+  The web map counts 4, because it only counts flooding inside the OLUs.
+
+**Emergency access (1.5 ft → 2.5 ft)** -- `outputs/access_by_olu_1p5_2p5ft_fire4min.csv`
+
+- Study area: 948,733 people living within half a mile of the 2.5 ft flood
+  zone.
+- **61,154 people lose fire-station access** within the 4-minute benchmark
+  (65+ 9,824 · no vehicle 2,809 · below 150% poverty 8,361 · limited
+  English 6,453). **49,624** of them are newly left with **no modeled road
+  route** at all.
+- **16,910** of those newly cut off live **outside** the mapped flood zone.
+- **Santa Clara Valley** is the clearest case of indirect risk: 7,252 people
+  lose fire-station access, and 5,709 of them live outside the flood extent.
+  San Rafael still has the most people losing access overall (18,747).
+- At 2.5 ft, 51,856 people have no route to any fire station, including
+  about 2,200 who had none at 1.5 ft either. The 90th-percentile added drive
+  to a hospital is under 1 minute (0.74), but 64,098 people have no route to
+  a hospital at all.
+
+## Interactive maps
+
+Two standalone HTML maps in `docs/maps/` (open in a browser; they need an
+internet connection for the basemap and Leaflet):
+
+- `flood_explorer.html` (Map 1, `scripts/make_flood_explorer.py`): a slider
+  raises the water from today's high tide (0 ft) through the King Tide
+  (1.5 ft) to King Tide + El Niño (2.5 ft), with residents in the flood zone
+  colored by any of the four groups, flooded roads, OLU totals, and flooded
+  facilities.
+- `access_map.html` (Map 2, `scripts/make_access_map.py`): each home block
+  near the flood, colored by drive time to the nearest fire station or
+  hospital, switching between 1.5 ft and 2.5 ft.
 
 ## Setup
 
-Due to the `fiona` package that's required for geopandas, the Python version is currently limited to 3.12. If your version is higher, first run
+Due to the `fiona` package that's required for geopandas, the Python version
+is currently limited to 3.12. If your version is higher, first run
 `py install 3.12`.
 
 Then (for Bash),
@@ -27,222 +113,192 @@ py -3.12 -m venv .venv
 pip install -r requirements.txt
 ```
 
-## Data
+Download the NOAA file below into `data/` before running the flood steps.
 
-Raw source data lives in `data/`. Two large files are gitignored (download
-them yourself per the project doc, they're too big for the repo):
+## Running the pipeline
 
-- `data/Bay_Area_Dasymetric_Population_Estimates.gpkg` (~1GB) -- SFEI
-  building-level population estimates
-- `data/CA_SFBay_slr_final_dist.gpkg` -- NOAA SLR inundation vectors
-
-### `scripts/`
-
-- `extract_olu.py` -- pulls the OLU polygons out of
-  `Adaptation_Atlas_Data_SFEI_v3_2021.mpk` (an Esri Map Package / 7z
-  archive, not directly readable by geopandas) and writes clean
-  GeoPackages to `data/processed/`. Run this first; it's the join
-  skeleton everything else gets cut up by.
-- `clip_svi.py` -- filters the statewide `SVI2022_CALIFORNIA_tract.gdb`
-  down to the 9 Bay Area counties and writes
-  `data/processed/svi_bayarea_tracts.gpkg`.
-- `prep_roads.py` -- merges the 9 county TIGER road files into one layer
-  and reprojects it, writing `data/processed/roads_bayarea.gpkg`.
-- `fetch_tide_levels.py` -- downloads CO-OPS hourly water levels (4
-  stations x 4 candidate winters) and the RONI ENSO index, and converts
-  every water level to NAVD88 using each station's own official datum
-  offset. Writes `data/processed/tide_levels_navd88.csv` and
-  `data/raw/RONI.ascii.txt`. **See `docs/datum_handling.md`** for why this
-  conversion is station-specific and not a single Bay-wide number.
-- `fetch_2026_27_predictions.py` -- downloads CO-OPS high/low tide
-  *predictions* (not observations) for Nov 2026-Mar 2027, the same 4
-  stations, converted to NAVD88 the same way as `fetch_tide_levels.py`.
-  Writes `data/processed/tide_predictions_2026_27_navd88.csv`. This is
-  the baseline astronomical tide curve to build the King Tide + El Nino
-  scenario on top of -- it does not build that scenario itself.
-- `exposure_by_olu.py` -- **step 6, exposure analysis.** Overlays the NOAA
-  inundation layer (default 2.5 ft, per `docs/scenario_water_level.md`;
-  `--scenario-ft` picks another) on population and roads,
-  and totals everything by OLU into one table:
-  `outputs/exposure_by_olu_<scenario>.csv` (+ a `.gpkg` with the OLU
-  polygons for mapping). Metrics: acres flooded, people exposed, exposed
-  people in each of four vulnerable groups (65+, no vehicle, below 150%
-  poverty, limited English; ACS 2020-24 block-group counts, groups overlap so do
-  not add them), road miles (all + primary/secondary). Population is
-  area-weighted (spread evenly over each block group's area -- the
-  midterm method; step 11 swaps in SFEI dasymetric). **Needs two files
-  not in the repo yet:** `data/CA_SFBay_slr_final_dist.gpkg` (NOAA) and
-  `data/processed/block_groups_bayarea.gpkg` (block-group polygons with
-  a 12-digit `GEOID` and a `pop` column). Without the block-group file it
-  falls back to SVI tracts and labels that in the `pop_unit` column.
-
-- `fetch_acs_blockgroups.py` -- downloads the ACS 2020-2024 5-year table
-  B01003 (total population) from the Census file server (no API key needed,
-  about 17 MB) and keeps the 9 Bay Area counties' block groups. Writes
-  `data/raw/census/acs2024_b01003_bayarea_blockgroups.csv`, which
-  `prep_block_groups.py` reads. Run it once before `prep_block_groups.py`.
-
-- `fetch_facilities.py` -- emergency destinations for the access analysis.
-  Hospitals with a licensed emergency department (HCAI facility listing) and
-  fire stations (OpenStreetMap), for the 9 counties plus a 10-mile margin,
-  each flagged for whether it sits inside the NOAA 1.5 ft / 2.5 ft flood
-  zone. Writes `data/processed/hospitals_bayarea.gpkg`,
-  `data/processed/fire_stations_bayarea.gpkg` and
-  `outputs/facilities_summary.csv`. `--offline` rebuilds from the saved raw
-  pulls in `data/raw/facilities/`. **See `docs/facilities.md`** for the
-  filtering decisions and counts.
-
-Run from the repo root with the venv active:
+From the repo root with the venv active:
 
 ```bash
+# 1. Clean the base layers (OLUs, SVI tracts, roads)
 python data_processing.py
+
+# 2. Population and the four vulnerable groups (ACS 2020-24)
 python scripts/fetch_acs_blockgroups.py
 python scripts/prep_block_groups.py
+
+# 3. Scenario water level and direct exposure
 python scripts/calc_scenario_water_level.py
-python scripts/exposure_by_olu.py
+python scripts/exposure_by_olu.py                    # 2.5 ft; --scenario-ft 1.5 for the baseline
 python scripts/make_exposure_map.py
+
+# 4. Emergency access (the first three need internet)
 python scripts/fetch_facilities.py
-# emergency-service access (needs internet for the first two):
-python scripts/fetch_osm_inputs.py      # OSM road network only (try --county 041 first); facilities come from fetch_facilities.py
-python scripts/prep_blocks.py           # 2020 blocks as points, scaled to ACS block-group totals
-python scripts/access_routing.py        # baseline 1.5 ft vs El Nino 2.5 ft; add --fire-benchmark-min 8 for the sensitivity run
+python scripts/fetch_osm_inputs.py                   # OSM drive network (try --county 041 first)
+python scripts/prep_blocks.py                        # 2020 blocks as points, scaled to ACS totals
+python scripts/check_access_inputs.py                # optional: checks inputs before routing
+python scripts/access_routing.py                     # 1.5 vs 2.5 ft; --fire-benchmark-min 8 for the sensitivity run
+
+# 5. Interactive maps
+python scripts/make_flood_explorer.py
+python scripts/make_access_map.py
+
+# 6. Historical El Niño check
 python scripts/run_historical_analysis.py
 python scripts/visualize_historical_analysis.py
 ```
 
-The NOAA / MTC download scripts (`fetch_tide_levels.py`,
-`fetch_2026_27_predictions.py`) are optional: their
-outputs are already saved in `data/raw/` and `data/processed/`, and
-re-running them needs internet access and overwrites those files with
-whatever the APIs return today.
+The tide downloads (`fetch_tide_levels.py`, `fetch_2026_27_predictions.py`)
+are optional: their outputs are already saved in `data/raw/` and
+`data/processed/`, and re-running them overwrites those files with whatever
+the NOAA APIs return today.
 
-`run_historical_analysis.py` compares each historical El Niño winter
-(1982-83, 1997-98, 2015-16) against the nearest preceding ENSO-neutral
-winter (all of NDJ, DJF, JFM RONI within ±0.5) at the same station, and
-writes the CSVs that `visualize_historical_analysis.py` plots. The neutral
-winters' tide data (1981-82, 1996-97, 2013-14) are saved in
-`data/raw/tide_levels/`, so it runs offline.
+## Scripts
 
-### Where the data comes from
+**Base layers**
+
+- `data_processing.py` -- all base-layer cleaning in one file: OLU polygons
+  from the SFEI Adaptation Atlas `.mpk`, SVI tracts clipped to the 9
+  counties, and the 9 county TIGER road files merged. It combines
+  `scripts/extract_olu.py`, `scripts/clip_svi.py` and `scripts/prep_roads.py`,
+  which still work on their own. Everything is reprojected to EPSG:26910.
+- `fetch_acs_blockgroups.py` -- downloads ACS 2020-24 5-year block-group
+  tables: B01003 (population), B01001 (65+), B25044 (no vehicle), C17002
+  (below 150% poverty), C16002 (limited-English households). No API key.
+- `prep_block_groups.py` -- joins those counts to the 2020 block-group
+  shapes and computes each group's share. Writes
+  `data/processed/block_groups_bayarea.gpkg`.
+
+**Tides and scenario**
+
+- `fetch_tide_levels.py` -- hourly water levels at 4 NOAA stations (San
+  Francisco, Alameda, Richmond, Redwood City) for 4 candidate winters, plus
+  the RONI El Niño index, converted to NAVD88 per station.
+- `fetch_2026_27_predictions.py` -- predicted high/low tides for Nov 2026 -
+  Mar 2027 at the same stations.
+- `calc_scenario_water_level.py` -- highest predicted King Tide + 1 ft, and
+  the nearest NOAA layer (2.5 ft). Results in `docs/scenario_water_level.md`.
+
+**Direct exposure**
+
+- `exposure_by_olu.py` -- overlays the NOAA ocean-connected flood layer on
+  population and roads and totals everything by OLU: acres flooded, people
+  exposed, exposed people in each of the four groups, road miles (all and
+  primary/secondary). Population is **area-weighted**: each block group's
+  people are spread evenly over its area.
+- `make_exposure_map.py` -- `outputs/exposure_map_2_5ft.png`.
+
+**Emergency access**
+
+- `fetch_facilities.py` -- hospitals with a licensed emergency department
+  (California HCAI listing) and fire stations (OpenStreetMap) for the 9
+  counties plus a 10-mile margin, each flagged for whether it is inside the
+  1.5 ft / 2.5 ft flood. See `docs/facilities.md`.
+- `fetch_osm_inputs.py` -- the OpenStreetMap drivable road network with
+  free-flow travel times.
+- `prep_blocks.py` -- 2020 census blocks as population points, scaled so
+  each block group matches its ACS 2020-24 total and group shares.
+- `access_routing.py` -- removes flooded roads (at least half the segment's
+  length in the flood; bridges and tunnels kept) and flooded facilities in
+  each scenario, then finds the drive time from every block to the nearest
+  working fire station and hospital. Fire-station access is judged against
+  the 4-minute NFPA 1710 travel benchmark: "losing access" means a block was
+  within 4 minutes at 1.5 ft and is beyond it, or has no route, at 2.5 ft.
+- `check_access_inputs.py`, `test_access_routing.py`, `diag_roads_flood.py`
+  -- input check, synthetic tests and a diagnostic for the routing step.
+
+**Maps and historical check**
+
+- `make_flood_explorer.py`, `make_access_map.py` -- the two interactive
+  maps (assets in `scripts/map_assets/`).
+- `run_historical_analysis.py` -- compares each strong El Niño winter
+  (1982-83, 1997-98, 2015-16) with the nearest preceding ENSO-neutral winter
+  at the same station. The neutral-winter tide data are saved in
+  `data/raw/tide_levels/`, so it runs offline.
+- `visualize_historical_analysis.py` -- the three-panel El Niño figure.
+
+## Where the data comes from
 
 | File in `data/` | Source | How to get it |
 |---|---|---|
 | `CA_SFBay_slr_final_dist.gpkg` (gitignored) | NOAA OCM Sea Level Rise inundation vectors, San Francisco Bay | Manual download from https://coast.noaa.gov/slrdata/ (California → SF Bay, vector GeoPackage); metadata in `data/NOAA_OCM_SLR_Data_README.txt` |
-| `Bay_Area_Dasymetric_Population_Estimates.gpkg` (gitignored) | SFEI dasymetric population | Manual download per the project doc; not used by the current scripts |
 | `Adaptation_Atlas_Data_SFEI_v3_2021.mpk` | SFEI Adaptation Atlas (OLUs) | Committed; from http://www.sfei.org/data/adaptation-atlas-data |
-| `SVI2022_CALIFORNIA_tract.gdb` | CDC/ATSDR Social Vulnerability Index 2022, California tracts | Committed; from https://www.atsdr.cdc.gov/placeandhealth/svi/data_documentation_download.html |
+| `raw/census/` | TIGER 2022 block groups (2020 boundaries), ACS 2020-24 block-group tables, 2020 census blocks | Block groups committed; ACS created by `fetch_acs_blockgroups.py`; blocks downloaded by `prep_blocks.py` |
 | `Roads/tl_2025_<county>_roads.zip` | Census TIGER/Line 2025 roads, 9 counties | Committed; from https://www2.census.gov/geo/tiger/TIGER2025/ROADS/ |
-| `raw/census/` | TIGER 2022 block groups (2020 boundaries) + ACS 2020-24 table B01003 | Block groups committed; the ACS file is created by `scripts/fetch_acs_blockgroups.py` |
-| `raw/tide_levels/`, `raw/RONI.ascii.txt` | NOAA CO-OPS API, NOAA CPC | Downloaded by `fetch_tide_levels.py`, `fetch_2026_27_predictions.py`, `run_historical_analysis.py` |
+| `raw/osm/` (gitignored) | OpenStreetMap drivable road network | Downloaded by `fetch_osm_inputs.py` |
+| `raw/facilities/` | California HCAI Licensed Healthcare Facility Listing; OpenStreetMap fire stations | Downloaded by `fetch_facilities.py` |
+| `raw/tide_levels/`, `raw/RONI.ascii.txt` | NOAA CO-OPS Tides & Currents API (observed water levels, 2026-27 tide predictions, station datums), NOAA CPC (RONI) | Downloaded by `fetch_tide_levels.py`, `fetch_2026_27_predictions.py`, `run_historical_analysis.py` |
+| `SVI2022_CALIFORNIA_tract.gdb` | CDC/ATSDR Social Vulnerability Index 2022 | Committed. Only a fallback now (if the block-group file is missing) and the map's county outline; the four groups come from ACS |
+
+All processed layers are in **EPSG:26910** (UTM Zone 10N, meters). Water
+levels are compared in MHHW, and converted to **NAVD88** per station where
+tide data meet elevation data (`docs/datum_handling.md`).
 
 ## Data cleaning
 
-Every step that removes, filters or fixes rows, with the counts from a
-full run. The scripts print these counts when they run.
+Every step that removes, filters or fixes rows, with the counts from a full
+run. The scripts print these counts when they run.
 
 | Step | Script | What was done | Rows before → after | Rows affected |
 |---|---|---|---|---|
 | OLUs | `data_processing.py` | Kept only the `Primary` component (dropped `Submerged` and `Contributing watershed`) | 89 → 30 | 59 removed |
 | SVI tracts | `data_processing.py` | Kept the 9 Bay Area counties (by `STCNTY` FIPS) | 9,109 → 1,765 | 7,344 removed |
-| SVI scores | `exposure_by_olu.py` | `RPL_THEMES` = -999 ("no data") set to missing, so it isn't read as a real score | 1,765 | 9 tracts fixed |
 | Block groups | `prep_block_groups.py` | Kept the 9 Bay Area counties (by `COUNTYFP`) | 25,607 → 5,187 | 20,420 removed |
 | Block-group population | `prep_block_groups.py` | Joined ACS population to block-group shapes | 5,187 | 0 unmatched in either direction |
-| Block-group vulnerable groups | `fetch_acs_blockgroups.py`, `prep_block_groups.py` | ACS 2020-24 block-group counts (B01001 65+, B25044 no vehicle, C17002 below 150% poverty, C16002 limited-English households) divided by each table's universe to get a share; Census negative codes = no estimate; shares outside 0-1 stop the script; empty share (universe 0) counted as 0 | 5,187 | printed by the fetch script (block groups with no share) |
+| Block-group vulnerable groups | `fetch_acs_blockgroups.py`, `prep_block_groups.py` | Each ACS count divided by its table's universe to get a share; Census negative codes = no estimate; shares outside 0-1 stop the script; empty share (universe 0) counted as 0 | 5,187 | 24 block groups with a missing share |
 | Roads | `data_processing.py` | Merged 9 county files, reprojected; nothing removed | 151,426 → 151,426 | 0 |
 | NOAA flood polygons (2.5 ft) | `exposure_by_olu.py` | Repaired invalid geometries, dropped non-polygon pieces | 1,523 → 1,523 | 0 |
+| Hospitals | `fetch_facilities.py` | Open general acute care hospitals with an emergency department, inside the study area | 10,860 → 71 | 69 used for routing (2 standby EDs excluded) |
+| Fire stations | `fetch_facilities.py` | OSM points within 75 m merged; inside the study area | see `docs/facilities.md` | 578 kept |
 | Tide observations | `fetch_tide_levels.py` | Dropped hours with a blank water level | 48,744 → 48,744 | 0 blank hours |
 | Tide observations | `fetch_tide_levels.py` | Station-winters NOAA has no data for | 16 → 14 | 2 missing (Richmond and Redwood City 1982-83) |
 | Tide predictions | `fetch_2026_27_predictions.py` | Dropped blank predictions | 2,332 → 2,332 | 0 |
 | Neutral-winter tides | `run_historical_analysis.py` | Dropped blank hours; skipped station pairs with no data | Alameda 1996-97: 3,623 → 3,456 | 167 blank hours; 3 station comparisons skipped |
-| All layers | all scripts | Reprojected to EPSG:26910; water levels converted MHHW → NAVD88 per station (`docs/datum_handling.md`) | — | values changed, no rows removed |
+| All layers | all scripts | Reprojected to EPSG:26910; water levels converted MHHW → NAVD88 per station | — | values changed, no rows removed |
 
 Known gap kept as-is: San Francisco 2023-24 has only 1,464 hourly
 observations (Nov-Dec 2023), versus about 3,648 for a full winter, because
 NOAA has no verified data after Dec 31, 2023.
 
-### `data/processed/`
+## Outputs
 
-- **`olu_primary.gpkg`** -- 30 rows, one polygon per OLU (shoreline + the
-  land behind it). **Use this as the join skeleton** for ranking: intersect
-  flood polygons / SVI tracts / roads against this to get
-  per-OLU totals (acres flooded, people exposed, road miles flooded).
-- `olu_all_components.gpkg` -- all 89 rows: each OLU's `Primary`,
-  `Submerged`, and `Contributing watershed` polygons, kept for reference
-  in case the watershed or submerged extents are needed.
-- **`svi_bayarea_tracts.gpkg`** -- 1,765 CDC SVI tracts across the 9 Bay
-  Area counties. Key columns: `E_TOTPOP` (population), `RPL_THEMES`
-  (overall vulnerability percentile, 0-1; the doc suggests >= 0.75 as the
-  "high vulnerability" cutoff), `RPL_THEME1`-`RPL_THEME4` (sub-themes).
-- `roads_bayarea.gpkg` -- 151,426 road segments across the 9 counties
-  (41,475 mi total), merged + reprojected.
-- `tide_levels_navd88.csv` -- hourly tide gauge water levels for 4
-  stations x 4 candidate winters, converted to NAVD88. See
-  `docs/datum_handling.md`.
-- `tide_predictions_2026_27_navd88.csv` -- 2,332 predicted high/low tides
-  (4 stations x Nov 2026-Mar 2027), converted to NAVD88. Highest predicted
-  peaks cluster around late Dec 2026 / late Jan 2027, consistent with
-  typical King Tide timing.
-
-All processed layers (vector and tabular) are standardized to
-**EPSG:26910** (UTM Zone 10N, meters) horizontally and **NAVD88**
-vertically (water levels only -- the other layers have no elevation
-component). The raw SVI and TIGER roads files are EPSG:4269; the raw tide
-levels are in MHHW, a station-local tidal datum, not an elevation.
-
-**Note:** SVI is 2018-2022 ACS, while the SFEI dasymetric population dataset is 2017-2021 ACS.
-
-### `docs/`
-
-- `datum_handling.md` -- explains why the tide gauge data (MHHW,
-  station-local) and the NOAA SLR inundation data (NAVD88, Bay-wide) had
-  to be reconciled, the station-specific offsets used, and known gaps in
-  the tide gauge data uncovered while pulling it. Written in response to
-  Mei's MTC feedback on vertical datum handling.
-- `scenario_water_level.md` -- the highest predicted King Tide this
-  winter (2026-27) + the 1 ft El Niño bump, expressed as height above
-  MHHW, and which NOAA SLR raster scenario that picks (**2.5 ft**).
-  Computed by `scripts/calc_scenario_water_level.py`.
-
-### Figures (`outputs/`)
-
-One map and four charts, each with a one-sentence caption:
-
-| Figure | Caption |
+| File | What it is |
 |---|---|
-| `exposure_map_2_5ft.png`, left (map) | People living in the 2.5 ft-above-MHHW flood extent in each OLU, area-weighted from block groups (Suisun and Carquinez hatched: no NOAA SF Bay coverage). |
-| `exposure_map_2_5ft.png`, right (bar chart) | The 12 OLUs with the most people exposed at 2.5 ft, with the exposed people in each of the four vulnerable groups beside them (groups overlap) and flooded road miles. |
-| `historical_analysis/el_nino_historical_visualizations.png`, A | How much higher the 95th-percentile and maximum hourly water levels (ft) were in three past El Niño winters than in the nearest neutral winter, against our +1 ft assumption. |
-| same, B | Winter El Niño strength (RONI) against the 95th-percentile high-water anomaly (ft) for the three events, which is descriptive only with n = 3. |
-| same, C | Monthly maximum predicted astronomical high tide (ft above MHHW) at the four stations for Nov 2026-Mar 2027, peaking in December. |
+| `outputs/exposure_by_olu_2_5ft.csv` / `.gpkg` | Direct exposure by OLU at 2.5 ft (the `.gpkg` adds OLU polygons) |
+| `outputs/exposure_map_2_5ft.png` | Left: people exposed by OLU (Suisun and Carquinez hatched: no NOAA SF Bay coverage). Right: the 12 OLUs with the most people exposed, with each vulnerable group beside the total, and flooded road miles |
+| `outputs/access_by_olu_1p5_2p5ft_fire4min.csv` | Emergency access by OLU, plus an "ALL STUDY AREA" total row |
+| `outputs/access_blocks_1p5_2p5ft_fire4min.csv` / `.gpkg` | One row per census block: drive times at 1.5 and 2.5 ft and the access category. Quote OLU totals, not single blocks |
+| `outputs/check_isolated_blocks.csv` | The largest blocks with no route, with map links, for spot-checking the routing |
+| `outputs/facilities_summary.csv` | Hospitals and fire stations by county and flood flag |
+| `outputs/historical_analysis/el_nino_historical_visualizations.png` | A: high-water increase in three past El Niño winters vs. the nearest neutral winter, against the +1 ft assumption. B: El Niño strength (RONI) vs. that increase (descriptive only, n = 3). C: monthly maximum predicted tide for Nov 2026 - Mar 2027, peaking in December |
+| `outputs/historical_analysis/*.csv` | The numbers behind that figure |
 
-More detail:
+## Limitations
 
-- `exposure_map_2_5ft.png`: Map of how many people would be exposed in
-  each OLU at 2.5 ft above MHHW, next to a bar chart of the 12 OLUs with
-  the most people exposed. Colored bars show exposed people who are 65+,
-  have no vehicle, are below 150% of poverty, or have limited English
-  (the groups overlap). Suisun and Carquinez are hatched because NOAA's SF
-  Bay file doesn't cover them. **The committed 2.5 ft figure and CSV were made
-  with the earlier method (composite SVI >= 0.75 flag, ACS 2018-22
-  population); re-run the pipeline above to regenerate them, and the numbers
-  quoted in earlier drafts (about 78,000 exposed, 11,000 "high-SVI") no
-  longer apply.**
+- **Population placement.** Exposure spreads each block group's people
+  evenly over its area, which overcounts where block groups include marsh or
+  industrial land. Access uses census-block points. The two methods count
+  "inside the flood zone" differently, so their totals don't match exactly.
+  SFEI's building-level dasymetric population was considered but not used.
+- **Flood model.** NOAA's layers are a static "bathtub" model: no waves,
+  rainfall, creek flooding or levee failure, and no flood depth. NOAA's SF
+  Bay file does not cover Suisun and Carquinez, so those OLUs read zero
+  because of missing data, not because they are dry.
+- **Routing.** Free-flow drive times, with no traffic, dispatch availability
+  or real-time road conditions; a flooded road is closed at any depth. The
+  4-minute benchmark is a consistent way to flag meaningful change, not a
+  prediction of actual response times.
+- **El Niño increment.** The +1 ft is above what most past El Niño winters
+  measured (see Scenarios), so the 2.5 ft results are an upper-end case.
+- **Vulnerable groups** overlap and carry large ACS margins of error at
+  block-group level. No vehicle and limited English are household shares
+  applied to people, an approximation.
 
-- `historical_analysis/el_nino_historical_visualizations.png`: Three
-  panels on the El Niño side of the project. Panel A compares water
-  levels in three past El Niño winters to nearby normal winters. Only
-  1982-83 went past our +1 ft assumption, and 2015-16 barely moved.
-  Panel B plots El Niño strength (RONI) against the high-water bump.
-  With only three winters, this just describes those events and can't
-  be used to predict anything. Panel C shows predicted tide peaks
-  for this winter, which are highest in December and January. (People
-  exposed by OLU is in `exposure_map_2_5ft.png`.)
+## `docs/`
 
-### Work In Progress (not built yet)
-
-Population is still area-weighted by block group; swapping in the SFEI
-dasymetric estimates (gitignored, download locally) is step 11. The
-exposure scenario still uses Mei's ~1 ft El Niño figure directly. The
-historical comparison (`run_historical_analysis.py`) measured 0.27-0.69 ft
-at the 95th percentile, so that assumption is not yet replaced by a
-measured value -- see `docs/datum_handling.md`'s "still open" notes.
+- `scenario_water_level.md` -- how the 2.5 ft scenario was picked.
+- `datum_handling.md` -- reconciling tide-gauge water levels (MHHW,
+  station-local) with NOAA's inundation data, and gaps in the tide records.
+- `facilities.md` -- how hospitals and fire stations were selected, and
+  which are flooded.
+- `maps/` -- the two interactive maps.
