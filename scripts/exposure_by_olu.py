@@ -54,7 +54,6 @@ VULNERABLE GROUPS (four indicators, no composite score)
 """
 
 import argparse
-import re
 from pathlib import Path
 
 import geopandas as gpd
@@ -62,6 +61,8 @@ import numpy as np
 import pandas as pd
 import pyogrio
 import shapely
+
+from common import find_layer
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DATA = REPO_ROOT / "data"
@@ -91,24 +92,15 @@ def parse_args():
 
 # ---------------------------------------------------------------- flood layer
 
-def find_layer(layers, kind, scenario_ft):
-    """Return the NOAA layer name for e.g. kind='slr', 2.5 ft (named like '..._slr_2_5ft')."""
-    for name in layers:
-        m = re.search(rf"_{kind}_(\d+)(?:[_.](\d+))?ft", name, re.IGNORECASE)
-        if m and float(f"{m.group(1)}.{m.group(2) or 0}") == scenario_ft:
-            return name
-    return None
-
-
 def load_flood(args, olu):
     if not args.slr_gpkg.exists():
         raise FileNotFoundError(
             f"{args.slr_gpkg} not found. It's gitignored -- download the CA SFBay SLR "
             "vectors per the planning doc and put it in data/.")
     layers = list(pyogrio.list_layers(args.slr_gpkg)[:, 0])
-    wanted = [find_layer(layers, "slr", args.scenario_ft)]
+    wanted = [find_layer(layers, "slr", args.scenario_ft, required=False)]
     if args.include_low:
-        wanted.append(find_layer(layers, "low", args.scenario_ft))
+        wanted.append(find_layer(layers, "low", args.scenario_ft, required=False))
     if None in wanted:
         raise ValueError(f"No {args.scenario_ft} ft layer found. Layers in the file: {layers}")
 

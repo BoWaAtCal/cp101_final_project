@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reproducibility · When flooded roads become barriers</title>
+<meta name="claude:search" content="Project website for a city planning course study of King Tide and El Niño flooding around San Francisco Bay, set out as a small book with a sidebar of pages: introduction, two interactive maps, findings charts, methods and reproducibility, and references. Report-style pages in teal and white.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100,500;100,600;100,700;112,800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<div class="book">
+<aside class="side">
+<a class="brand" href="index.html"><b>When flooded roads become barriers</b><span>El Niño, King Tides and emergency access around San Francisco Bay · CYPLAN 101, Fall 2026</span></a>
+<nav aria-label="Pages"><ol><li><a href="index.html">Flooding effects of El Niño</a></li><li><a href="map-population.html">Interactive map 1: who floods</a></li><li><a href="map-emergency.html">Interactive map 2: emergency access</a></li><li><a href="findings.html">Findings</a></li><li><a href="methods.html">Methods & Results</a></li><li><a href="reproducibility.html" aria-current=page>Reproducibility</a></li><li><a href="references.html">References</a></li></ol></nav>
+<p class="repo"><a href="https://github.com/BoWaAtCal/cp101_final_project">GitHub repository</a></p>
+</aside>
+<main class="main">
+<p class="crumb">For anyone rerunning the work</p>
+<h1>Reproducibility</h1>
+<p class="lede read">Everything on this site is produced by Python scripts in the <a href="https://github.com/BoWaAtCal/cp101_final_project">GitHub repository</a>. This page explains how the repository is organized, where the functions live, how to install and run the pipeline, and where to get the data.</p>
+
+<h2>How the repository is organized</h2>
+<div>
+<pre class="tree"><code>cp101_final_project/
+  README.md               how to run, data sources, cleaning log
+  requirements.txt        pinned Python packages
+  data_processing.py      base layers: OLUs, roads
+  scripts/                one script per pipeline step
+  data/
+    raw/                  downloads (tides, ACS, facilities, OSM)
+    processed/            cleaned layers, EPSG:26910
+  outputs/                result tables (CSV, GPKG) and charts
+    historical_analysis/  El Niño check
+  docs/                   this website
+    maps/                 the two interactive maps
+    figures/, assets/     site images and styles</code></pre>
+<div class="read">
+<p>Scripts are grouped by what they do: <code>fetch_*.py</code> download data, <code>prep_*.py</code> clean and join it, the analysis scripts answer the three questions, and <code>make_*.py</code> draw the charts and maps. Each step is written as functions with a <code>main()</code> that runs them, so other scripts can import them.</p>
+<p>Later steps reuse earlier code rather than copying it: <code>make_flood_explorer.py</code> imports <code>exposure_by_olu.py</code>'s flood and overlay functions, <code>make_access_map.py</code> imports <code>make_flood_explorer.py</code>'s helpers, and <code>test_access_routing.py</code> imports <code>access_routing.py</code> to test it.</p>
+</div>
+</div>
+
+<h2>Where the functions live</h2>
+<div class="scroll"><table><thead><tr><th>File</th><th>Key functions</th><th>What they do</th></tr></thead><tbody>
+<tr><td><code>data_processing.py</code></td><td><span class="fn">process_olus()</span>, <span class="fn">process_roads()</span>, <span class="fn">read_county_roads()</span></td><td>Extract the 30 OLUs from SFEI's atlas; merge nine county road files; reproject</td></tr>
+<tr><td><code>fetch_tide_levels.py</code>, <code>fetch_2026_27_predictions.py</code></td><td><span class="fn">fetch()</span>, <span class="fn">get_mhhw_navd88_offset()</span></td><td>Download NOAA observations and predictions; convert MHHW to NAVD88 per station</td></tr>
+<tr><td><code>run_historical_analysis.py</code></td><td><span class="fn">load_winter_roni()</span>, <span class="fn">nearest_preceding_neutral()</span>, <span class="fn">station_anomalies()</span>, <span class="fn">event_summary()</span></td><td>Classify winters and measure the El Niño increment</td></tr>
+<tr><td><code>fetch_acs_blockgroups.py</code></td><td><span class="fn">read_bay_area()</span></td><td>Stream national ACS files, keep Bay Area block groups, compute group shares</td></tr>
+<tr><td><code>prep_block_groups.py</code>, <code>prep_blocks.py</code></td><td><span class="fn">main()</span></td><td>Join ACS to block-group shapes; scale 2020 blocks to ACS totals</td></tr>
+<tr><td><code>exposure_by_olu.py</code></td><td><span class="fn">load_flood()</span>, <span class="fn">load_population()</span>, <span class="fn">area_weighted_people()</span>, <span class="fn">clip_lines()</span>, <span class="fn">road_miles()</span></td><td>Question 1: people, groups and road miles flooded by OLU</td></tr>
+<tr><td><code>fetch_facilities.py</code></td><td><span class="fn">hospitals()</span>, <span class="fn">fire_stations()</span>, <span class="fn">assign_county()</span>, <span class="fn">flag_flood()</span></td><td>Build the hospital and fire-station layers and flag flooded sites</td></tr>
+<tr><td><code>fetch_osm_inputs.py</code></td><td><span class="fn">region_polygon()</span></td><td>Download the OSM drive network for the flood area plus a margin</td></tr>
+<tr><td><code>access_routing.py</code></td><td><span class="fn">prepare_network()</span>, <span class="fn">closed_edges()</span>, <span class="fn">minutes_to_nearest()</span>, <span class="fn">classify_fire()</span>, <span class="fn">label_olu()</span>, <span class="fn">analyze()</span>, <span class="fn">summarize()</span></td><td>Questions 2 and 3: close flooded roads, route, classify, total</td></tr>
+<tr><td><code>make_flood_explorer.py</code>, <code>make_access_map.py</code></td><td><span class="fn">compute_level()</span>, <span class="fn">build_data()</span>, <span class="fn">build_map()</span></td><td>Build the two interactive folium maps</td></tr>
+<tr><td><code>make_access_charts.py</code>, <code>make_exposure_map.py</code>, <code>visualize_historical_analysis.py</code></td><td><span class="fn">chart_by_olu()</span>, <span class="fn">chart_groups()</span></td><td>Draw the charts with matplotlib</td></tr>
+<tr><td><code>test_access_routing.py</code>, <code>check_access_inputs.py</code></td><td><span class="fn">check()</span></td><td>Synthetic tests of the routing; input checks before a run</td></tr>
+</tbody></table></div>
+
+<h2>Install</h2>
+<p class="read">The pipeline needs Python 3.12 (the pinned geospatial packages do not support 3.11 on all platforms). All packages are pinned in <code>requirements.txt</code>: geopandas, shapely, pyogrio, pyproj, fiona, pandas, numpy, scipy, osmnx, folium, matplotlib and py7zr.</p>
+<button class="copy" type="button" data-copy="inst">Copy</button>
+<pre id="inst"><code>git clone https://github.com/BoWaAtCal/cp101_final_project
+cd cp101_final_project
+conda create -n cp101 python=3.12 -y
+conda activate cp101
+pip install -r requirements.txt</code></pre>
+
+<h2>Run the analysis</h2>
+<p class="read">Run from the repository root, in this order. The OpenStreetMap download alone can take 10–40 minutes, and the map builders a few minutes per water level; later runs reuse cached files.</p>
+<button class="copy" type="button" data-copy="run">Copy</button>
+<pre id="run"><code># base layers and people
+python data_processing.py
+python scripts/fetch_acs_blockgroups.py
+python scripts/prep_block_groups.py
+
+# flood scenario and question 1
+python scripts/calc_scenario_water_level.py
+python scripts/exposure_by_olu.py            # --scenario-ft 1.5 for the baseline
+
+# questions 2 and 3
+python scripts/fetch_facilities.py
+python scripts/fetch_osm_inputs.py
+python scripts/prep_blocks.py
+python scripts/check_access_inputs.py
+python scripts/test_access_routing.py
+python scripts/access_routing.py             # --fire-benchmark-min 8 for the sensitivity run
+
+# maps and charts
+python scripts/make_flood_explorer.py
+python scripts/make_access_map.py
+python scripts/make_access_charts.py
+python scripts/make_exposure_map.py
+
+# El Niño check
+python scripts/run_historical_analysis.py
+python scripts/visualize_historical_analysis.py</code></pre>
+
+<h2>Where to get the data</h2>
+<div class="scroll"><table><thead><tr><th>Data</th><th>How to get it</th></tr></thead><tbody>
+<tr><td>NOAA sea level rise polygons (SF Bay, 624 MB)</td><td>Manual download: <a href="https://coast.noaa.gov/slrdata/">coast.noaa.gov/slrdata</a> → California → San Francisco Bay, vector GeoPackage, saved as <code>data/CA_SFBay_slr_final_dist.gpkg</code>. Too large for GitHub</td></tr>
+<tr><td>NOAA tides and datums</td><td>Already saved in <code>data/</code>; <code>fetch_tide_levels.py</code> and <code>fetch_2026_27_predictions.py</code> re-download from the NOAA CO-OPS API</td></tr>
+<tr><td>ACS 2020–24 block-group tables</td><td>Downloaded by <code>fetch_acs_blockgroups.py</code> from the Census summary files; no API key needed</td></tr>
+<tr><td>Census block groups and 2020 blocks</td><td>Block groups committed in <code>data/raw/census/</code>; blocks downloaded by <code>prep_blocks.py</code></td></tr>
+<tr><td>TIGER/Line 2025 roads (9 counties)</td><td>Committed in <code>data/Roads/</code>; source: Census TIGER/Line</td></tr>
+<tr><td>SFEI Operational Landscape Units</td><td>Committed; source: <a href="https://www.sfei.org/projects/OLUs">SFEI Adaptation Atlas</a></td></tr>
+<tr><td>Hospitals</td><td>Downloaded by <code>fetch_facilities.py</code> from California HCAI's licensed facility listing</td></tr>
+<tr><td>Fire stations and road network</td><td>Downloaded from OpenStreetMap by <code>fetch_facilities.py</code> and <code>fetch_osm_inputs.py</code></td></tr>
+</tbody></table></div>
+<p class="read">The README in the repository has the full list, every file's status (committed or downloaded) and a cleaning log with row counts for each step.</p>
+<nav class="pager" aria-label="Previous and next page"><a href="methods.html"><span>Previous</span>Methods & Results</a><a class="next" href="references.html"><span>Next</span>References</a></nav>
+<footer>Enzo Chen, Matthew Chang, Bo Wang and Serena Xiao · CYPLAN 101, UC Berkeley, Fall 2026 · Code and data sources: <a href="https://github.com/BoWaAtCal/cp101_final_project">github.com/BoWaAtCal/cp101_final_project</a></footer>
+</main>
+</div>
+<script>
+{
+for(const t of document.querySelectorAll('table'))if(t.tHead){t.classList.add('stack');for(const c of t.querySelectorAll('tbody td')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=t.tHead.rows[0].cells[i]?.textContent||''}}
+for(const b of document.querySelectorAll('.copy'))b.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(document.getElementById(b.dataset.copy).textContent);b.textContent='Copied'}catch(e){b.textContent='Select and copy'}setTimeout(()=>b.textContent='Copy',2000)});
+}
+</script>
+</body>
+</html>

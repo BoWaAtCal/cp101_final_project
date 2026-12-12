@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Methods & Results · When flooded roads become barriers</title>
+<meta name="claude:search" content="Project website for a city planning course study of King Tide and El Niño flooding around San Francisco Bay, set out as a small book with a sidebar of pages: introduction, two interactive maps, findings charts, methods and reproducibility, and references. Report-style pages in teal and white.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100,500;100,600;100,700;112,800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<div class="book">
+<aside class="side">
+<a class="brand" href="index.html"><b>When flooded roads become barriers</b><span>El Niño, King Tides and emergency access around San Francisco Bay · CYPLAN 101, Fall 2026</span></a>
+<nav aria-label="Pages"><ol><li><a href="index.html">Flooding effects of El Niño</a></li><li><a href="map-population.html">Interactive map 1: who floods</a></li><li><a href="map-emergency.html">Interactive map 2: emergency access</a></li><li><a href="findings.html">Findings</a></li><li><a href="methods.html" aria-current=page>Methods & Results</a></li><li><a href="reproducibility.html">Reproducibility</a></li><li><a href="references.html">References</a></li></ol></nav>
+<p class="repo"><a href="https://github.com/BoWaAtCal/cp101_final_project">GitHub repository</a></p>
+</aside>
+<main class="main">
+<p class="crumb">How we did it</p>
+<h1>Methods & Results</h1>
+<p class="lede read">Six steps, each a script built from small functions (EPSG:26910 throughout).</p>
+<h2>Three questions, three methods</h2>
+<div class="qm">
+<div><h3>1. Who and where is directly affected by the El Niño rise</h3>Overlay flood polygons on people and roads (steps 1, 2, 4).</div>
+<div><h3>2. How cut-off roads affect emergency access</h3>Route every block with flooded roads removed (steps 3, 5).</div>
+<div><h3>3. Whether vulnerable groups are hit harder</h3>Compare group shares among those losing access (step 6).</div>
+</div>
+<h2>Computational workflow</h2>
+<ol class="steps">
+<li><h3>Build the flood scenario</h3>
+<p>We downloaded NOAA's predicted high and low tides for November 2026–March 2027 at San Francisco, Alameda, Richmond and Redwood City. All four peak on 24 December (1.33–1.41 ft above MHHW). San Francisco's 1.39 ft rounds to NOAA's 1.5 ft inundation layer, our baseline; adding 1 ft for El Niño gives 2.39 ft, which rounds to the 2.5 ft layer. NOAA publishes inundation only in half-foot steps, so each level is rounded up to the nearest layer.</p>
+<p><strong>Why NAVD88:</strong> tide gauges report water relative to local MHHW, while NOAA's flood polygons are built on the NAVD88 datum. The offset between the two differs by more than a foot around the Bay (5.90 ft at San Francisco, 7.02 ft at Redwood City), so <span class="fn">get_mhhw_navd88_offset()</span> fetches each station's own offset instead of using one Bay-wide number.</p>
+<p><strong>Checking the +1 ft:</strong> <span class="fn">nearest_preceding_neutral()</span> pairs each strong El Niño winter (1982–83, 1997–98, 2015–16) with the closest earlier neutral winter, classified with NOAA's RONI index, and <span class="fn">station_anomalies()</span> measures how much higher the 95th-percentile and maximum hourly water levels were at the same gauge. Pairing at the same station removes differences between gauges.</p>
+<figure class="fig" style="margin-top:12px"><img src="figures/el_nino_history.png" alt="Three panels: El Niño high-water anomalies against the 1 ft line (95th percentile 0.69, 0.62 and 0.27 ft; maximum 1.29, 0.96 and 0.17 ft for 1982–83, 1997–98 and 2015–16); RONI against anomaly; and predicted 2026–27 monthly tide peaks, highest in December." loading="lazy">
+<figcaption><b>Chart 1.</b> El Niño added 0.27–0.69 ft to 95th-percentile high water; only one hour, in 1982–83, exceeded 1 ft. So +1 ft is an upper-end case. Panel B is descriptive only (three events).</figcaption></figure></li>
+
+<li><h3>Place people and vulnerable groups</h3>
+<p><span class="fn">read_bay_area()</span> streams the national ACS 2020–24 summary files and keeps rows whose geography ID starts with the nine Bay Area county codes. For each group the count is divided by its table's own universe: all people for age 65+ (B01001), households for no vehicle (B25044) and limited English (C16002), and people with known poverty status for below 150% of poverty (C17002). Using each table's universe keeps the shares true proportions.</p>
+<p><span class="fn">prep_block_groups.py</span> then joins these figures to block-group shapes by their 12-digit GEOID. For routing, <span class="fn">prep_blocks.py</span> takes 2020 census blocks, links each to its block group through the first 12 digits of its 15-digit block ID, and rescales the 2020 counts so each block group's blocks add up to its ACS total. Each block becomes a point inside its own boundary.</p>
+<p><strong>Why two placements:</strong> block groups are the finest unit with ACS group data, so they carry the shares. Blocks are finer still, which matters for routing: a home on the dry side of a large shoreline block group should not be treated as underwater.</p>
+<p class="val"><b>Validated:</b> all 5,187 block groups matched in both directions; the count is checked against the expected range; any share outside 0–1 stops the script.</p></li>
+
+<li><h3>Prepare the network and facilities</h3>
+<p>OSMnx downloads OpenStreetMap's drivable roads for the 2.5 ft flood extent plus a 15 km margin, with free-flow travel times from speed limits. Hospitals come from the state's licensing list, filtered from 10,860 facilities to open general acute-care hospitals with an emergency department (<span class="fn">hospitals()</span>). Fire stations come from OpenStreetMap, with points within 75 m merged as duplicates (<span class="fn">fire_stations()</span>). Both are kept within the nine counties plus a 10-mile margin, so a block near a county line can reach help across it.</p>
+<p class="val"><b>Validated:</b> <span class="fn">check_access_inputs.py</span> confirms packages, files and NOAA layers before routing.</p></li>
+
+<li><h3>Measure direct exposure (question 1)</h3>
+<p><span class="fn">load_flood()</span> reads NOAA's ocean-connected layer, repairs invalid polygons and intersects it with the OLUs. <span class="fn">area_weighted_people()</span> overlays block groups on those pieces; each piece gets the block group's population times its share of the block group's area, and each group count is that times the group share. <span class="fn">road_miles()</span> clips TIGER roads to the same pieces. All are summed by OLU.</p>
+<p><strong>Why ocean-connected only:</strong> NOAA also maps low-lying areas with no surface connection to the Bay. Those may never flood from the tide, so including them would overstate exposure.</p></li>
+
+<li><h3>Close flooded roads and route (question 2)</h3>
+<p>The study area is the 2.5 ft flood extent plus half a mile. Each block point in it is snapped to its nearest road node, and labelled with the OLU it falls in, or the nearest OLU within half a mile (<span class="fn">label_olu()</span>). <span class="fn">closed_edges()</span> removes every road segment with at least half its length in the flood; bridges and tunnels stay open because the flat flood surface wrongly covers them. A facility inside the flood is taken out of service. <span class="fn">minutes_to_nearest()</span> then runs one multi-source Dijkstra search per scenario from every working station at once, which gives every node its drive time to the nearest station in a single pass. <span class="fn">classify_fire()</span> compares each block's time at 1.5 and 2.5 ft against the 4-minute benchmark.</p>
+<p class="val"><b>Validated:</b> <span class="fn">test_access_routing.py</span> runs nine checks on a synthetic grid (a bridge keeps a crossing open, a flooded station stops serving, a detour crosses the benchmark, totals add up). In a Marin test, three closure rules agreed within about 10%. The most populous isolated blocks are listed with map links for inspection (<code>check_isolated_blocks.csv</code>).</p></li>
+
+<li><h3>Compare vulnerable groups (question 3)</h3>
+<p><span class="fn">summarize()</span> totals people losing access by OLU and group, split by whether the block point lies inside the 2.5 ft flood. Each group's share among them is compared with its share among all 948,733 residents in the study area, and <span class="fn">weighted_percentile()</span> gives the people-weighted 90th-percentile added drive.</p></li>
+</ol>
+
+<h2>What we excluded</h2>
+<p class="read">Every filter is printed by the scripts when they run; the counts below are from the full run.</p>
+<div class="scroll"><table><thead><tr><th>Data</th><th class="n">Before</th><th class="n">After</th><th>What was removed, and why</th></tr></thead><tbody>
+<tr><td>SFEI OLU polygons</td><td class="n">89</td><td class="n">30</td><td>Kept each OLU's shoreline ("primary") unit; the submerged and contributing-watershed parts reach into the Bay or far inland, beyond the shoreline focus</td></tr>
+<tr><td>California block groups</td><td class="n">25,607</td><td class="n">5,187</td><td>Kept the nine Bay Area counties</td></tr>
+<tr><td>HCAI health facilities</td><td class="n">10,860</td><td class="n">71</td><td>Kept open general acute-care hospitals with an emergency department inside the study area; clinics and psychiatric or nursing facilities do not take emergency patients</td></tr>
+<tr><td>Routable hospitals</td><td class="n">71</td><td class="n">69</td><td>Dropped two hospitals whose emergency department is licensed only at the standby level, the most limited level</td></tr>
+<tr><td>OSM fire stations</td><td class="n">—</td><td class="n">578</td><td>Merged points within 75 m (one station mapped twice); dropped stations tagged as disused</td></tr>
+<tr><td>NOAA flood layers</td><td class="n">—</td><td class="n">—</td><td>Used only ocean-connected polygons; Suisun and Carquinez are not in NOAA's SF Bay file and are reported as no data</td></tr>
+<tr><td>Census blocks</td><td class="n">—</td><td class="n">—</td><td>Kept populated blocks within half a mile of the 2.5 ft flood; blocks more than 500 m from a road node are left out of access totals because their drive time would be meaningless</td></tr>
+<tr><td>Facilities far from roads</td><td class="n">—</td><td class="n">—</td><td>Facilities more than 300 m from any road node are not used as routing destinations</td></tr>
+<tr><td>Tide records</td><td class="n">16</td><td class="n">14</td><td>Station-winters with no NOAA data (Richmond and Redwood City, 1982–83); San Francisco has no verified data after 2023</td></tr>
+</tbody></table></div>
+
+<h2>How the datasets are joined</h2>
+<div class="scroll"><table><thead><tr><th>Join</th><th>Key or rule</th><th>Type</th><th>Check</th></tr></thead><tbody>
+<tr><td>ACS tables → block-group shapes</td><td>12-digit GEOID</td><td>Attribute, one-to-one</td><td>5,187 matched, 0 unmatched</td></tr>
+<tr><td>Census blocks → block groups</td><td>First 12 digits of the 15-digit block ID</td><td>Attribute, many-to-one</td><td>Unmatched blocks are printed</td></tr>
+<tr><td>Block groups → flood → OLUs</td><td>Polygon intersection; people shared by area</td><td>Spatial overlay</td><td>Repaired geometries; OLU totals in the output table</td></tr>
+<tr><td>Roads → flood → OLUs</td><td>Line clipped by polygon</td><td>Spatial overlay</td><td>Miles summed per OLU</td></tr>
+<tr><td>Blocks → OLUs</td><td>Point within polygon; else nearest within ½ mile</td><td>Spatial join</td><td>Rest labelled "outside OLUs"</td></tr>
+<tr><td>Blocks and facilities → road network</td><td>Nearest network node (k-d tree)</td><td>Nearest neighbour</td><td>Snap distance stored; limits above</td></tr>
+<tr><td>Facilities → flood layers</td><td>Point intersects flood polygon</td><td>Spatial flag</td><td>Counts by county in <code>facilities_summary.csv</code></td></tr>
+<tr><td>Tide gauges → flood datum</td><td>Station ID → NOAA datum offset</td><td>Attribute</td><td>One offset per station</td></tr>
+</tbody></table></div>
+
+
+<h2>Choices and alternatives</h2>
+<div class="scroll"><table><thead><tr><th>Decision</th><th>Our choice</th><th>Alternatives considered</th><th>Why</th></tr></thead><tbody>
+<tr><td>El Niño increment</td><td>+1 ft</td><td>+0.5 ft; the observed 0.27–0.69 ft</td><td>Our MTC reviewer's recommendation, within the historical record; we label it an upper-end case</td></tr>
+<tr><td>Flood model</td><td>NOAA static, ocean-connected layers</td><td>USGS CoSMoS dynamic storm scenarios; including NOAA's unconnected low areas</td><td>Bay-wide coverage in half-foot steps that match our two water levels; unconnected low areas may never flood</td></tr>
+<tr><td>Reporting unit</td><td>30 SFEI OLUs</td><td>Counties, cities, census tracts</td><td>OLUs follow shoreline physical processes and are the units regional adaptation planning uses</td></tr>
+<tr><td>Placing people</td><td>ACS 2020–24 block groups, area-weighted (exposure); 2020 census-block points (access)</td><td>CDC SVI tracts (our first design); SFEI building-level dasymetric population</td><td>Block groups give all four groups at a finer scale than tracts, from one survey period. The dasymetric layer is more precise but built on ACS 2017–21, so it would mix survey periods; block points for routing remove much of the even-spreading error</td></tr>
+<tr><td>Road closure</td><td>Closed if half its length floods, any depth</td><td>Any touch; midpoint; depth thresholds (25–50 cm in published studies)</td><td>NOAA polygons give no depth; in a Marin test, touch, midpoint and half agreed within about 10%</td></tr>
+<tr><td>Travel time</td><td>Free-flow driving</td><td>Congested or emergency-vehicle speeds</td><td>No Bay-wide flood-day traffic data; free-flow is a best case, so losses are conservative</td></tr>
+<tr><td>Access benchmark</td><td>4 minutes to a fire station</td><td>8 minutes (common ambulance target)</td><td>NFPA 1710's first-engine travel time; the script reruns with 8 minutes</td></tr>
+<tr><td>Vulnerability</td><td>Four ACS indicators, kept separate</td><td>CDC SVI composite index</td><td>SVI is tract-level only; separate indicators are finer and easier to interpret</td></tr>
+</tbody></table></div>
+
+<h2>Spatial unit and scale</h2>
+<p class="read">We compute at the finest unit available (blocks and block groups) and aggregate to OLUs only at the end. Results would differ at other scales (the modifiable areal unit problem): county totals would hide San Rafael inside Marin. Map 2 shows the block-level results.</p>
+
+<h2>Missing and dark data</h2>
+<div class="scroll"><table><thead><tr><th>Gap</th><th>Type</th><th>How we handled it</th><th>Likely bias</th></tr></thead><tbody>
+<tr><td>Suisun and Carquinez OLUs</td><td>Known missing: NOAA's SF Bay file omits them</td><td>Shown hatched; reported as no data, not zero</td><td>Bay-wide totals undercount</td></tr>
+<tr><td>24 block groups with no group share</td><td>Known missing: universe of 0 or no estimate</td><td>Share counted as 0; flagged in output</td><td>Slight undercount of groups</td></tr>
+<tr><td>Block groups whose 2020 blocks are all zero</td><td>Data changed over time (2020 vs 2024)</td><td>Counted and printed by <span class="fn">prep_blocks.py</span></td><td>Those people drop from routing</td></tr>
+<tr><td>Blocks over 500 m from any road node</td><td>Choosing just some cases</td><td>Excluded from access summaries, with a printed warning</td><td>Remote homes may be cut off but uncounted</td></tr>
+<tr><td>Fire stations missing from OSM</td><td>Unknown missing</td><td>Deduplicated within 75 m; counts reported by county</td><td>Missing stations would overstate access loss</td></tr>
+<tr><td>Federal (VA, military) hospitals</td><td>Definitional: not in the state list</td><td>Left out</td><td>Hospital drive times may be overstated near those sites</td></tr>
+<tr><td>2020 block counts</td><td>Intentionally noised (Census differential privacy)</td><td>Only OLU totals are quoted</td><td>Single blocks unreliable</td></tr>
+<tr><td>ACS small-area estimates</td><td>Measurement uncertainty</td><td>Groups reported as shares, never added</td><td>Group gaps are approximate</td></tr>
+</tbody></table></div>
+
+<h2>Map classification</h2>
+<p class="read">Chart 2's map uses hand-set, roughly doubling breaks (0, 250, 1,000, 2,500, 5,000, 8,000, 14,000) because exposure is highly skewed; equal intervals would put nearly every OLU in one class. Map 1 uses quantile breaks of nonzero 2.5 ft values, fixed across water levels so colours stay comparable. Map 2 uses three fire-station classes tied to the benchmark (within 4 minutes, over 4 minutes, no route) and fixed 10, 20 and 30-minute hospital bins, so the classes have the same meaning at both levels. Both use colour-blind-safe sequential ColorBrewer palettes.</p>
+
+<h2>Reproducing this analysis</h2>
+<p class="read">How the repository is organized, where each function lives, how to install and run the pipeline, and where to get the data are on the <a href="reproducibility.html">Reproducibility</a> page.</p>
+<nav class="pager" aria-label="Previous and next page"><a href="findings.html"><span>Previous</span>Findings</a><a class="next" href="reproducibility.html"><span>Next</span>Reproducibility</a></nav>
+<footer>Enzo Chen, Matthew Chang, Bo Wang and Serena Xiao · CYPLAN 101, UC Berkeley, Fall 2026 · Code and data sources: <a href="https://github.com/BoWaAtCal/cp101_final_project">github.com/BoWaAtCal/cp101_final_project</a></footer>
+</main>
+</div>
+<script>
+{
+for(const t of document.querySelectorAll('table'))if(t.tHead){t.classList.add('stack');for(const c of t.querySelectorAll('tbody td')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=t.tHead.rows[0].cells[i]?.textContent||''}}
+for(const b of document.querySelectorAll('.copy'))b.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(document.getElementById(b.dataset.copy).textContent);b.textContent='Copied'}catch(e){b.textContent='Select and copy'}setTimeout(()=>b.textContent='Copy',2000)});
+}
+</script>
+</body>
+</html>

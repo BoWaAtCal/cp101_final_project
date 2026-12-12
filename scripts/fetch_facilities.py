@@ -70,6 +70,8 @@ import numpy as np
 import pandas as pd
 import pyogrio
 
+from common import find_layer
+
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data"
 RAW = DATA / "raw" / "facilities"
@@ -269,14 +271,6 @@ def fire_stations(offline, counties, area):
 
 
 # ---------------------------------------------------------------- flood flags
-
-def find_layer(layers, kind, ft):
-    tag = f"_{kind}_{str(ft).replace('.', '_')}ft"
-    hits = [l for l in layers if l.endswith(tag)]
-    if not hits:
-        raise ValueError(f"no NOAA layer ending {tag}; layers: {layers}")
-    return hits[0]
-
 
 def flag_flood(gdf, slr_gpkg):
     if not slr_gpkg.exists():
