@@ -109,7 +109,7 @@ def to_geojson(gdf, simplify_m, keep_cols):
 def available_levels(slr_gpkg, wanted):
     """Keep only the requested levels that the NOAA file actually has."""
     layers = list(pyogrio.list_layers(slr_gpkg)[:, 0])
-    have = [lv for lv in wanted if ex.find_layer(layers, "slr", lv)]
+    have = [lv for lv in wanted if ex.find_layer(layers, "slr", lv, required=False)]
     missing = sorted(set(wanted) - set(have))
     if missing:
         print(f"  NOTE: NOAA file has no layer for {missing} ft -- skipped")

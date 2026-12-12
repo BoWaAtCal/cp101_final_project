@@ -53,7 +53,6 @@ Outputs:
 """
 
 import argparse
-import re
 from pathlib import Path
 
 import geopandas as gpd
@@ -65,6 +64,8 @@ from scipy.sparse import csr_matrix
 from scipy.sparse.csgraph import dijkstra
 from scipy.spatial import cKDTree
 
+from common import find_layer
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DATA = REPO_ROOT / "data"
 OUT = REPO_ROOT / "outputs"
@@ -75,14 +76,6 @@ GROUPS = ["age65", "noveh", "pov150", "limeng"]
 
 
 # ------------------------------------------------------------------ flood
-
-def find_layer(layers, kind, ft):
-    for name in layers:
-        m = re.search(rf"_{kind}_(\d+)(?:[_.](\d+))?ft", name, re.IGNORECASE)
-        if m and float(f"{m.group(1)}.{m.group(2) or 0}") == ft:
-            return name
-    raise ValueError(f"No {kind} {ft} ft layer found in {layers}")
-
 
 def load_flood(path, ft, bounds):
     """Ocean-connected flood extent for `ft`, as one valid geometry in EPSG:26910."""
