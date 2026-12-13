@@ -4,7 +4,8 @@ Run from the repository root:
     python scripts/visualize_historical_analysis.py
 
 The script reads the compact CSV outputs produced by
-``scripts/run_historical_analysis.py`` and writes a single PNG dashboard.
+``scripts/run_historical_analysis.py`` and writes a single three-panel PNG.
+Flood exposure by OLU is shown in outputs/exposure_map_2_5ft.png instead.
 """
 
 from pathlib import Path
@@ -42,7 +43,6 @@ def label_bars(axis, decimals=2):
 def main():
     events = pd.read_csv(DATA_DIR / "historical_event_summary.csv")
     monthly = pd.read_csv(DATA_DIR / "predicted_monthly_peaks.csv")
-    top_olu = pd.read_csv(DATA_DIR / "top_olu_people.csv").head(10)
 
     plt.rcParams.update({
         "font.family": "DejaVu Sans",
@@ -56,17 +56,17 @@ def main():
         "ytick.color": GRAY,
     })
 
-    figure, axes = plt.subplots(2, 2, figsize=(16, 11), constrained_layout=True)
+    figure, axes = plt.subplots(1, 3, figsize=(21, 6.5), constrained_layout=True)
     figure.patch.set_facecolor("white")
     figure.suptitle(
-        "Bay Area El Niño water levels and 2.5-ft flood exposure",
+        "Bay Area El Niño high water: past winters and the 2026–27 tide outlook",
         fontsize=19,
         fontweight="bold",
         color=NAVY,
     )
 
     # Panel A: event-level high-water anomalies.
-    axis = axes[0, 0]
+    axis = axes[0]
     x = np.arange(len(events))
     width = 0.34
     axis.bar(
@@ -96,7 +96,7 @@ def main():
 
     # Panel B: descriptive RONI relationship. Three events are labeled to
     # make the very small sample size explicit rather than imply a forecast.
-    axis = axes[0, 1]
+    axis = axes[1]
     axis.scatter(
         events["winter_roni"],
         events["p95_anomaly_ft"],
@@ -135,7 +135,7 @@ def main():
     axis.set_axisbelow(True)
 
     # Panel C: monthly predicted astronomical tide peaks.
-    axis = axes[1, 0]
+    axis = axes[2]
     station_colors = {
         "Alameda": BLUE,
         "Redwood City": TEAL,
@@ -160,22 +160,11 @@ def main():
     axis.set_axisbelow(True)
     axis.tick_params(axis="x", rotation=25)
 
-    # Panel D: top OLUs by exposed population.
-    axis = axes[1, 1]
-    ranked = top_olu.sort_values("people", ascending=True)
-    bars = axis.barh(ranked["olu_name"], ranked["people"], color=TEAL)
-    axis.bar_label(bars, labels=[f"{value:,.0f}" for value in ranked["people"]], padding=4, fontsize=8)
-    axis.set_xlabel("People exposed")
-    axis.set_title("D. Top OLUs under the 2.5-ft scenario")
-    axis.grid(axis="x", color=GRID, linewidth=0.7)
-    axis.set_axisbelow(True)
-    axis.set_xlim(0, ranked["people"].max() * 1.18)
-
     figure.text(
         0.01,
-        -0.01,
+        -0.03,
         "Historical baseline: nearest preceding neutral winter at the same station. "
-        "Predictions are astronomical tides, not storm-surge forecasts. Population exposure is area-weighted by block group.",
+        "Predictions are astronomical tides, not storm-surge forecasts.",
         fontsize=8.5,
         color=GRAY,
     )

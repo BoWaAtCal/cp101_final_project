@@ -20,10 +20,10 @@ Outputs:
 
 import csv
 import io
-import json
 import time
-import urllib.request
 from pathlib import Path
+
+from common import fetch, get_mhhw_navd88_offset
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 RAW_DIR = REPO_ROOT / "data" / "raw" / "tide_levels"
@@ -38,23 +38,11 @@ STATIONS = {
 
 BEGIN_DATE, END_DATE = "20261101", "20270331"  # Nov 1, 2026 - Mar 31, 2027
 
-DATUMS_URL = "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/{station}/datums.json?units=english"
 PREDICTIONS_URL = (
     "https://api.tidesandcurrents.noaa.gov/api/prod/datagetter"
     "?product=predictions&station={station}&begin_date={begin}&end_date={end}"
     "&datum=MHHW&units=english&time_zone=gmt&interval=hilo&format=csv&application=bay_flood_hotspots"
 )
-
-
-def fetch(url: str, timeout: int = 30) -> str:
-    with urllib.request.urlopen(url, timeout=timeout) as r:
-        return r.read().decode("utf-8")
-
-
-def get_mhhw_navd88_offset(station: str) -> float:
-    data = json.loads(fetch(DATUMS_URL.format(station=station)))
-    vals = {d["name"]: d["value"] for d in data["datums"]}
-    return vals["MHHW"] - vals["NAVD88"]
 
 
 def main():

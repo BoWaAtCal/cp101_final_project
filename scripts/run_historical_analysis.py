@@ -23,7 +23,6 @@ Outputs (outputs/historical_analysis/):
     station_anomalies.csv         one row per El Nino winter x station
     predicted_monthly_peaks.csv   2026-27 monthly max predicted high tide,
                                   ft above MHHW, one column per station
-    top_olu_people.csv            OLUs ranked by people exposed (2.5 ft)
 """
 
 import io
@@ -38,7 +37,6 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 RAW_DIR = REPO_ROOT / "data" / "raw" / "tide_levels"
 PROCESSED = REPO_ROOT / "data" / "processed"
 RONI_PATH = REPO_ROOT / "data" / "raw" / "RONI.ascii.txt"
-EXPOSURE_CSV = REPO_ROOT / "outputs" / "exposure_by_olu_2_5ft.csv"
 OUT_DIR = REPO_ROOT / "outputs" / "historical_analysis"
 
 STATIONS = {
@@ -162,11 +160,6 @@ def main():
     print(summary.round(3).to_string(index=False))
 
     monthly_predicted_peaks().to_csv(OUT_DIR / "predicted_monthly_peaks.csv", index=False)
-
-    exposure = pd.read_csv(EXPOSURE_CSV).sort_values("people", ascending=False)
-    exposure[["olu_id", "olu_name", "people", "age65_people", "noveh_people", "pov150_people",
-              "limeng_people", "road_mi", "trail_mi"]].to_csv(
-        OUT_DIR / "top_olu_people.csv", index=False)
 
     print(f"\nWrote inputs for visualize_historical_analysis.py to {OUT_DIR}")
 

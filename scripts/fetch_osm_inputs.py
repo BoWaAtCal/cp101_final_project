@@ -24,7 +24,6 @@ stations come from scripts/fetch_facilities.py (docs/facilities.md).
 
 import argparse
 import json
-import re
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -34,6 +33,8 @@ import osmnx as ox
 import pandas as pd
 import pyogrio
 import shapely
+
+from common import find_layer
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DATA = REPO_ROOT / "data"
@@ -59,14 +60,6 @@ def server_answers(url, timeout=45):
     except Exception as e:  # noqa: BLE001
         print(f"  {url}: no ({type(e).__name__}: {e})")
         return False
-
-
-def find_layer(layers, kind, ft):
-    for name in layers:
-        m = re.search(rf"_{kind}_(\d+)(?:[_.](\d+))?ft", name, re.IGNORECASE)
-        if m and float(f"{m.group(1)}.{m.group(2) or 0}") == ft:
-            return name
-    raise ValueError(f"No {kind} {ft} ft layer in {layers}")
 
 
 def region_polygon(args):

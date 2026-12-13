@@ -89,22 +89,22 @@ def main():
         bx.barh(y + (k - 1.5) * h, top[f"{g}_people"], height=h, color=color, label=label)
     bx.set_yticks(y, top["olu_name"])
     for i, r in enumerate(top.itertuples()):
-        bx.text(r.people + 150, i, f"{r.people:,.0f}  ·  {r.road_mi:.0f} road mi  ·  {r.trail_mi:.1f} trail mi",
+        bx.text(r.people + 150, i, f"{r.people:,.0f}  ·  {r.road_mi:.0f} road mi",
                 va="center", fontsize=7.5)
     bx.set_xlim(0, top["people"].max() * 1.75)
     bx.set_xlabel("People exposed (groups overlap)")
     bx.legend(loc="lower right", fontsize=8)
     bx.spines[["top", "right"]].set_visible(False)
-    bx.set_title(f"Top {TOP_N} OLUs: people, vulnerable groups, roads and Bay Trail", fontsize=12)
+    bx.set_title(f"Top {TOP_N} OLUs: people, vulnerable groups and roads", fontsize=12)
 
-    tot = olu[["flooded_acres", "people", *[f"{g}_people" for g, _, _ in GROUPS], "road_mi", "trail_mi"]].sum()
+    tot = olu[["flooded_acres", "people", *[f"{g}_people" for g, _, _ in GROUPS], "road_mi"]].sum()
     fig.text(0.01, 0.01,
              f"Bay-wide: {tot.flooded_acres:,.0f} acres · {tot.people:,.0f} people "
              f"(65+ {tot.age65_people:,.0f} · no vehicle {tot.noveh_people:,.0f} · "
              f"poverty {tot.pov150_people:,.0f} · limited English {tot.limeng_people:,.0f}; groups overlap) · "
-             f"{tot.road_mi:,.0f} road mi · {tot.trail_mi:,.0f} Bay Trail mi.  "
-             "Sources: NOAA OCM SLR (ocean-connected), ACS 2020–24 (population), CDC SVI 2022 (group shares), "
-             "TIGER 2025, MTC Bay Trail.",
+             f"{tot.road_mi:,.0f} road mi.  "
+             "Sources: NOAA OCM SLR (ocean-connected), ACS 2020–24 (population and group shares), "
+             "TIGER 2025.",
              fontsize=8, color="#555")
 
     plt.tight_layout()
