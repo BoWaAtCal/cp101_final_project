@@ -2,10 +2,26 @@
 version: 1
 project:
   id: 1ac33a4d-ba21-4b3f-ad25-cbb6523d94e4
-  # title:
+  title: When Flooded Roads Become Barriers to Emergency Access
+  toc:
+    - file: website/main.ipynb
+    - title: Interactive Maps
+      children:
+        - file: website/interactive_map_1.ipynb
+        - file: website/interactive_map_2.ipynb
+    - file: website/findings.ipynb
+    - title: Methods
+      children:
+        - file: website/methods_and_results.ipynb
+        - file: website/reproducibility.ipynb
+    - file: website/references.ipynb
   # description:
   # keywords: []
-  # authors: []
+  authors:
+    - name: Bo Wang
+    - name: Enzo Chen
+    - name: Matthew Chang
+    - name: Serena Xiao
   github: https://github.com/BoWaAtCal/cp101_final_project
   # To autogenerate a Table of Contents, run "myst init --write-toc"
 site:
