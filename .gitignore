@@ -20,3 +20,6 @@ __pycache__/
 /outputs/access_*_half.*
 /outputs/access_*_midpoint.*
 /outputs/access_log_*.txt
+
+# MyST build outputs
+_build
