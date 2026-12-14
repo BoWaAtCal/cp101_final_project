@@ -39,6 +39,8 @@ jobs:
         run: npm install -g mystmd
       - name: Build HTML Assets
         run: myst build --html
+      - name: Copy maps into site
+        run: cp -r docs/maps _build/html/
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v5
         with:
