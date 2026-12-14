@@ -136,7 +136,6 @@ python scripts/make_exposure_map.py
 python scripts/fetch_facilities.py
 python scripts/fetch_osm_inputs.py                   # OSM drive network (try --county 041 first)
 python scripts/prep_blocks.py                        # 2020 blocks as points, scaled to ACS totals
-python scripts/check_access_inputs.py                # optional: checks inputs before routing
 python scripts/access_routing.py                     # 1.5 vs 2.5 ft; --fire-benchmark-min 8 for the sensitivity run
 
 # 5. Interactive maps and access charts
@@ -161,9 +160,7 @@ the NOAA APIs return today.
 
 - `data_processing.py` -- all base-layer cleaning in one file: OLU polygons
   from the SFEI Adaptation Atlas `.mpk`, SVI tracts clipped to the 9
-  counties, and the 9 county TIGER road files merged. It combines
-  `scripts/extract_olu.py`, `scripts/clip_svi.py` and `scripts/prep_roads.py`,
-  which still work on their own. Everything is reprojected to EPSG:26910.
+  counties, and the 9 county TIGER road files merged. Everything is reprojected to EPSG:26910.
 - `fetch_acs_blockgroups.py` -- downloads ACS 2020-24 5-year block-group
   tables: B01003 (population), B01001 (65+), B25044 (no vehicle), C17002
   (below 150% poverty), C16002 (limited-English households). No API key.
@@ -206,8 +203,7 @@ the NOAA APIs return today.
   working fire station and hospital. Fire-station access is judged against
   the 4-minute NFPA 1710 travel benchmark: "losing access" means a block was
   within 4 minutes at 1.5 ft and is beyond it, or has no route, at 2.5 ft.
-- `check_access_inputs.py`, `test_access_routing.py`, `diag_roads_flood.py`
-  -- input check, synthetic tests and a diagnostic for the routing step.
+- `test_access_routing.py` -- diagnostic for the routing step.
 
 **Maps, charts and historical check**
 

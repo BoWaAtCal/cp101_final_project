@@ -1,11 +1,5 @@
 """
-data_processing.py: all data cleaning for the midterm, in one file.
-
-Runs top to bottom (main() calls one function per dataset). Combines the cleaning steps from:
-  scripts/extract_olu.py  -> data/processed/olu_primary.gpkg
-                             data/processed/olu_all_components.gpkg
-  scripts/clip_svi.py     -> data/processed/svi_bayarea_tracts.gpkg
-  scripts/prep_roads.py   -> data/processed/roads_bayarea.gpkg
+data_processing.py: all data cleaning for extracting OLUs, SVI, and TIGER roads data.
 
 Every output is reprojected to EPSG:26910 (UTM Zone 10N, meters) so areas
 and lengths come out in real units and all layers line up.
