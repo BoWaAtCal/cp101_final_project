@@ -19,11 +19,11 @@ window.addEventListener("load", function () {
     .forEach(([name, z]) => { map.createPane(name).style.zIndex = z; });
 
   const fmt = (x) => Math.round(x).toLocaleString();
-  const ORANGES = ["#fdd0a2", "#fdae6b", "#fd8d3c", "#e6550d", "#a63603"];
+  const COLORS = ["#e0aaff", "#c77dff", "#7b2cbf", "#3c096c", "#10002b"];
   function colorFor(v, breaks) {
     let c = 0;
     while (c < breaks.length && v >= breaks[c]) c++;
-    return ORANGES[c];
+    return COLORS[c];
   }
 
   // ------------------------------------------------------------ layers, one per water level
@@ -31,7 +31,7 @@ window.addEventListener("load", function () {
   levels.forEach((k) => {
     layers.flood[k] = L.geoJSON(D.flood[k], {
       pane: "floodPane", interactive: false,
-      style: { color: "#1f5fa8", weight: 0.6, fillColor: "#3b8bd9", fillOpacity: 0.45 },
+      style: { color: "#219ebc", weight: 0.6, fillColor: "#80ced7", fillOpacity: 0.45 },
     });
     layers.residents[k] = L.geoJSON(D.block_groups[k], {
       pane: "bgPane",
@@ -39,7 +39,7 @@ window.addEventListener("load", function () {
       onEachFeature: (f, lyr) => lyr.bindTooltip(() => residentTip(f.properties), { sticky: true }),
     });
     layers.roads[k] = L.geoJSON(D.roads[k], {
-      pane: "linePane", interactive: false, style: { color: "#c62828", weight: 2 },
+      pane: "linePane", interactive: false, style: { color: "#f50e0e", weight: 2 },
     });
   });
 
@@ -74,15 +74,11 @@ window.addEventListener("load", function () {
       </table><div class="fe-note">Groups overlap, so they don't add up.</div></div>`;
   }
 
-  // Hospitals and fire stations: small icons. Once the water reaches one, its icon is
-  // crossed out and ringed, meaning "inside the flood at this level, likely out of service".
+  // Once the water reaches a hospital or fire station, its icon is crossed out and ringed
   const ICON = {
-    hospital: '<svg viewBox="0 0 20 20"><rect x="1" y="1" width="18" height="18" rx="4" fill="#fff" stroke="#b71c1c" stroke-width="1.5"/>' +
-      '<path d="M8 4h4v4h4v4h-4v4H8v-4H4V8h4z" fill="#d32f2f"/></svg>',
-    fire: '<svg viewBox="0 0 20 20"><rect x="1" y="1" width="18" height="18" rx="4" fill="#e65100" stroke="#7f2704" stroke-width="1"/>' +
-      '<path d="M10 3.5c.6 2.6 3.8 4 3.8 7.4A3.8 3.8 0 0 1 6.2 11c0-1.6.8-2.6 1.6-3.4.1 1.2.6 2 1.4 2.3C9 8 8.9 5.8 10 3.5z" fill="#fff"/></svg>',
-    cross: '<svg viewBox="0 0 20 20"><path d="M3 3L17 17M17 3L3 17" stroke="#fff" stroke-width="5" stroke-linecap="round"/>' +
-      '<path d="M3 3L17 17M17 3L3 17" stroke="#c62828" stroke-width="2.6" stroke-linecap="round"/></svg>',
+    hospital: '<span class="emoji-icon">🏥</span>',
+    fire: '<span class="emoji-icon">🚒</span>',
+    cross: '<span class="emoji-icon">❌</span>',
   };
   const isFlooded = (p) => p.flood_from !== null && p.flood_from <= Number(level());
   const kindOf = (p) => (p.kind === "Fire station" ? "fire" : "hospital");
@@ -100,7 +96,7 @@ window.addEventListener("load", function () {
       const p = f.properties;
       return `<b>${p.name}</b><br>${p.kind}${p.city ? ", " + p.city : ""}<br>` +
         (isFlooded(p)
-          ? `<span style="color:#c62828"><b>Inside the flood zone at ${level()} ft</b> (likely out of service)</span>`
+          ? `<span style="color:#f50e0e"><b>Inside the flood zone at ${level()} ft</b> (likely out of service)</span>`
           : "Dry at this water level");
     }),
   });
@@ -133,20 +129,20 @@ window.addEventListener("load", function () {
     div.innerHTML = `
       <h3>Layers</h3>
       <label><input type="checkbox" data-layer="flood" checked>
-        <span class="fe-swatch" style="background:#3b8bd9;opacity:.6"></span>Flood zone</label>
+        <span class="fe-swatch" style="background:#80ced7;opacity:.6"></span>Flood Zone</label>
       <label><input type="checkbox" data-layer="residents" checked>
         Residents in the flood zone</label>
       <select id="fe-colorby">${opts}</select>
       <div class="fe-legend" id="fe-legend"></div>
       <label><input type="checkbox" data-layer="roads">
-        <span class="fe-swatch" style="background:#c62828"></span>Flooded roads</label>
+        <span class="fe-swatch" style="background:#f50e0e"></span>Flooded roads</label>
       <label><input type="checkbox" data-layer="olu" checked>
         Shoreline zones (click for numbers)</label>
       <label><input type="checkbox" data-layer="facilities" checked>
-        Hospitals and fire stations</label>
+        Hospitals and Fire Stations</label>
       <div class="fe-legend fe-fac-legend">
         <div><i class="fe-fac">${ICON.hospital}</i>Hospital with an ER</div>
-        <div><i class="fe-fac">${ICON.fire}</i>Fire station</div>
+        <div><i class="fe-fac">${ICON.fire}</i>Fire Station</div>
         <div class="fe-fac-row"><i class="fe-fac fe-fac-wet">${ICON.fire + ICON.cross}</i><div class="fe-fac-text">Red X: this site is under water
           at the current level (likely out of service)</div></div>
       </div>`;
@@ -166,7 +162,7 @@ window.addEventListener("load", function () {
   function drawLegend() {
     const b = D.breaks[state.colorBy];
     const edges = [0, ...b];
-    document.getElementById("fe-legend").innerHTML = ORANGES.slice(0, b.length + 1).map((c, j) => {
+    document.getElementById("fe-legend").innerHTML = COLORS.slice(0, b.length + 1).map((c, j) => {
       const label = j < b.length ? `${fmt(edges[j])}–${fmt(b[j])}` : `${fmt(b[b.length - 1])}+`;
       return `<div><span style="background:${c}"></span>${label} people</div>`;
     }).join("");
@@ -194,7 +190,7 @@ window.addEventListener("load", function () {
         <tr><td>Hospitals (ER) flooded</td><td>${t.hosp_flooded}</td></tr>
       </table>
       <div class="fe-note">Bay-wide totals. People are estimated by spreading each
-        ${D.pop_unit}'s population evenly over its area; groups overlap.</div>`;
+        ${D.pop_unit}'s population evenly over its area. Groups overlap.</div>`;
   };
   stats.addTo(map);
 

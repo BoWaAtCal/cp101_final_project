@@ -22,6 +22,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.colors import BoundaryNorm
 from matplotlib.patches import Patch
+from matplotlib.colors import ListedColormap
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 PROCESSED = REPO_ROOT / "data" / "processed"
@@ -38,8 +39,8 @@ LABEL_MIN_PEOPLE = 2000  # only label OLUs above this, to keep the map readable
 TOP_N = 12
 # Four vulnerable groups from SVI's tract percentages (they overlap, so they are
 # drawn side by side, never stacked or added).
-GROUPS = [("age65", "Age 65+", "#6a51a3"), ("noveh", "No vehicle", "#2171b5"),
-          ("pov150", "Below 150% poverty", "#cb181d"), ("limeng", "Limited English", "#238b45")]
+GROUPS = [("age65", "Age 65+", "#219ebc"), ("noveh", "No vehicle", "#023047"),
+          ("pov150", "Below 150% poverty", "#ffb703"), ("limeng", "Limited English", "#fb8500")]
 
 
 def main():
@@ -58,7 +59,7 @@ def main():
     # ---- left: map
     background.plot(ax=ax, color="#f2f2f2", edgecolor="none")
     BINS[-1] = max(BINS[-1], olu["people"].max())  # make sure the top class holds the max
-    cmap = plt.get_cmap("YlOrRd", len(BINS) - 1)
+    cmap = ListedColormap(["#e0aaff", "#c77dff", "#7b2cbf", "#3c096c", "#240046", "#10002b"])
     norm = BoundaryNorm(BINS, cmap.N)
     olu[~no_data].plot(ax=ax, column="people", cmap=cmap, norm=norm, edgecolor="#444", lw=0.6)
     olu[no_data].plot(ax=ax, facecolor="white", edgecolor="#888", hatch="///", lw=0.6)

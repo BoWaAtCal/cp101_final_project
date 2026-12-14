@@ -2,7 +2,7 @@
 Map 1 (interactive, animated): who ends up in the water as the Bay rises.
 
 Builds one standalone HTML map. A slider at the bottom (with a play button)
-raises the water from today's high tide to the El Nino scenario; a menu at the
+raises the water from base high tide to the El Nino scenario; a menu at the
 top left turns layers on and off; a box at the top right shows Bay-wide totals
 for the current water level.
 
@@ -64,7 +64,7 @@ OUT_HTML = REPO_ROOT / "outputs" / "maps" / "flood_explorer.html"
 CACHE_DIR = PROCESSED / "map_cache"  # per-level results, so re-runs are quick
 
 DEFAULT_LEVELS = [0, 0.5, 1.0, 1.5, 2.0, 2.5]
-LEVEL_LABELS = {0: "Today's high tide", 1.5: "King Tide", 2.5: "King Tide + El Niño"}
+LEVEL_LABELS = {0: "Base high tide", 1.5: "King Tide", 2.5: "King Tide + El Niño"}
 GROUP_NAMES = {
     "people": "All residents",
     "age65_people": "Age 65+",

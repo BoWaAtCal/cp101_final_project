@@ -85,7 +85,7 @@ Two standalone HTML maps in `outputs/maps/` (open in a browser; they need an
 internet connection for the basemap and Leaflet):
 
 - `flood_explorer.html` (Map 1, `scripts/make_flood_explorer.py`): a slider
-  raises the water from today's high tide (0 ft) through the King Tide
+  raises the water from base high tide (0 ft) through the King Tide
   (1.5 ft) to King Tide + El Niño (2.5 ft), with residents in the flood zone
   colored by any of the four groups, flooded roads, OLU totals, and flooded
   facilities.

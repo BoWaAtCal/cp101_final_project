@@ -22,16 +22,16 @@ window.addEventListener("load", function () {
 
   // ------------------------------------------------------------ colors
   const FIRE = [
-    { color: "#9e9e9e", label: `Within ${D.bench} min` },
-    { color: "#f57c00", label: `More than ${D.bench} min` },
-    { color: "#c62828", label: "Cut off (no road route)" },
+    { color: "#e0aaff", label: `Within ${D.bench} min` },
+    { color: "#7b2cbf", label: `More than ${D.bench} min` },
+    { color: "#10002b", label: "Cut off (no road route)" },
   ];
   const HOSP = [
-    { color: "#bdbdbd", label: `Under ${D.hosp_bins[0]} min` },
-    { color: "#fdae6b", label: `${D.hosp_bins[0]}–${D.hosp_bins[1]} min` },
-    { color: "#e6550d", label: `${D.hosp_bins[1]}–${D.hosp_bins[2]} min` },
-    { color: "#7f2704", label: `${D.hosp_bins[2]}+ min` },
-    { color: "#c62828", label: "Cut off (no road route)" },
+    { color: "#e0aaff", label: `Under ${D.hosp_bins[0]} min` },
+    { color: "#c77dff", label: `${D.hosp_bins[0]}–${D.hosp_bins[1]} min` },
+    { color: "#7b2cbf", label: `${D.hosp_bins[1]}–${D.hosp_bins[2]} min` },
+    { color: "#3c096c", label: `${D.hosp_bins[2]}+ min` },
+    { color: "#10002b", label: "Cut off (no road route)" },
   ];
   const minutes = (p, k) => (state.mode === "fire" ? (k === "base" ? p.f0 : p.f1) : (k === "base" ? p.h0 : p.h1));
   function classOf(p, k) {
@@ -50,7 +50,7 @@ window.addEventListener("load", function () {
   keys.forEach((k) => {
     flood[k] = L.geoJSON(D.flood[k], {
       pane: "floodPane", interactive: false,
-      style: { color: "#1f5fa8", weight: 0.6, fillColor: "#3b8bd9", fillOpacity: 0.35 },
+      style: { color: "#219ebc", weight: 0.6, fillColor: "#80ced7", fillOpacity: 0.35 },
     });
   });
 
@@ -96,12 +96,9 @@ window.addEventListener("load", function () {
 
   // Hospitals and fire stations: same icons as the rising-water map.
   const ICON = {
-    hospital: '<svg viewBox="0 0 20 20"><rect x="1" y="1" width="18" height="18" rx="4" fill="#fff" stroke="#b71c1c" stroke-width="1.5"/>' +
-      '<path d="M8 4h4v4h4v4h-4v4H8v-4H4V8h4z" fill="#d32f2f"/></svg>',
-    fire: '<svg viewBox="0 0 20 20"><rect x="1" y="1" width="18" height="18" rx="4" fill="#e65100" stroke="#7f2704" stroke-width="1"/>' +
-      '<path d="M10 3.5c.6 2.6 3.8 4 3.8 7.4A3.8 3.8 0 0 1 6.2 11c0-1.6.8-2.6 1.6-3.4.1 1.2.6 2 1.4 2.3C9 8 8.9 5.8 10 3.5z" fill="#fff"/></svg>',
-    cross: '<svg viewBox="0 0 20 20"><path d="M3 3L17 17M17 3L3 17" stroke="#fff" stroke-width="5" stroke-linecap="round"/>' +
-      '<path d="M3 3L17 17M17 3L3 17" stroke="#c62828" stroke-width="2.6" stroke-linecap="round"/></svg>',
+    hospital: '<span class="emoji-icon">🏥</span>',
+    fire: '<span class="emoji-icon">🚒</span>',
+    cross: '<span class="emoji-icon">❌</span>',
   };
   // flood_from: 0 = flooded at the base level already, 1 = only with El Nino, null = dry
   const isFlooded = (p) => p.flood_from !== null && p.flood_from <= state.i;
@@ -146,16 +143,16 @@ window.addEventListener("load", function () {
     div.innerHTML = `
       <h3>Layers</h3>
       <label><input type="checkbox" data-layer="flood" checked>
-        <span class="fe-swatch" style="background:#3b8bd9;opacity:.6"></span>Flood zone</label>
-      <label><input type="checkbox" data-layer="homes" checked>Homes near the flood, colored by</label>
+        <span class="fe-swatch" style="background:#3b8bd9;opacity:.6"></span>Flood Zone</label>
+      <label><input type="checkbox" data-layer="homes" checked> Homes near the flood, colored by</label>
       <select id="fe-mode">
         <option value="fire">drive time to the nearest fire station</option>
         <option value="hosp">drive time to the nearest hospital ER</option>
       </select>
       <div class="fe-legend" id="fe-legend"></div>
-      <label style="margin-left:20px"><input type="checkbox" id="fe-worse">Only homes El Niño makes worse</label>
-      <label><input type="checkbox" data-layer="olu" checked>Shoreline zones (click for numbers)</label>
-      <label><input type="checkbox" data-layer="facilities" checked>Hospitals and fire stations</label>
+      <label style="margin-left:20px"><input type="checkbox" id="fe-worse"> Only homes El Niño makes worse</label>
+      <label><input type="checkbox" data-layer="olu" checked> Shoreline Zones (click for numbers)</label>
+      <label><input type="checkbox" data-layer="facilities" checked> Hospitals and Fire Stations</label>
       <div class="fe-legend fe-fac-legend">
         <div><i class="fe-fac">${ICON.hospital}</i>Hospital with an ER</div>
         <div><i class="fe-fac">${ICON.fire}</i>Fire station</div>
@@ -202,18 +199,18 @@ window.addEventListener("load", function () {
         <tr><td>&nbsp;&nbsp;Cut off</td><td>${fmt(t.hosp_no_route)}</td></tr>
       </table>
       <div class="fe-change">
-        <b>El Niño (${D.levels[0]} → ${D.levels[1]} ft)</b>
+        <b>El Niño (${D.levels[0]} to ${D.levels[1]} ft King Tide)</b>
         <table>
           <tr><td>Lose fire-station access*</td><td>${fmt(c.lose_fire.people)}</td></tr>${loseRows}
           <tr><td>Extra minutes to a hospital (90% of people)</td><td>≤ ${c.hosp_p90_added}</td></tr>
         </table>
       </div>
-      <div class="fe-note">*Pushed past ${D.bench} min or cut off. Free-flow drive times, no traffic;
-        groups overlap. Ambulances may not start at the nearest station.</div>`;
+      <div class="fe-note">*Pushed past ${D.bench} min or cut off. Assume free-flow drive times with no traffic. Groups overlap. 
+      Ambulances may not start at the nearest station.</div>`;
   };
   stats.addTo(map);
 
-  // Bottom center: two-step water slider + play (toggles between the levels)
+  // Bottom center: two-step water slider and play (toggles between the levels)
   const slider = L.DomUtil.create("div", "fe-panel fe-slider", map.getContainer());
   slider.innerHTML = `
     <div class="fe-slider-row">

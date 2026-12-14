@@ -19,11 +19,11 @@ ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT / "outputs" / "historical_analysis"
 OUTPUT_PATH = DATA_DIR / "el_nino_historical_visualizations.png"
 
-NAVY = "#16324F"
-BLUE = "#2F6690"
-TEAL = "#3A7D78"
-ORANGE = "#D97706"
-PURPLE = "#7C3AED"
+NAVY = "#023047"
+BLUE = "#219ebc"
+LIGHTBLUE = "#8ecae6"
+YELLOW = "#ffb703"
+ORANGE = "#fb8500"
 GRAY = "#5B6573"
 GRID = "#D9DEE5"
 
@@ -73,14 +73,14 @@ def main():
         x - width / 2,
         events["p95_anomaly_ft"],
         width,
-        color=TEAL,
+        color=LIGHTBLUE,
         label="95th-percentile anomaly",
     )
     axis.bar(
         x + width / 2,
         events["max_anomaly_ft"],
         width,
-        color=ORANGE,
+        color=YELLOW,
         label="Maximum anomaly",
     )
     axis.axhline(1.0, color=NAVY, linewidth=1.4, linestyle="--", label="+1-ft assumption")
@@ -138,9 +138,9 @@ def main():
     axis = axes[2]
     station_colors = {
         "Alameda": BLUE,
-        "Redwood City": TEAL,
-        "Richmond": ORANGE,
-        "San Francisco": PURPLE,
+        "Redwood City": LIGHTBLUE,
+        "Richmond": YELLOW,
+        "San Francisco": ORANGE,
     }
     for station, color in station_colors.items():
         axis.plot(

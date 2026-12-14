@@ -37,7 +37,7 @@ OUT_DIR = REPO / "outputs"
 # Reference categorical palette, slots 1-3 (validated: adjacent CVD dE 12.6,
 # normal-vision dE 28.1; slots 2-3 are below 3:1 contrast, so every bar is
 # value-labelled).
-BLUE, ORANGE, AQUA = "#257de0", "#f47230", "#00b894"
+BLUE, ORANGE, YELLOW = "#023047", "#fb8500", "#ffb703"
 GRAY = "#8a8a8a"
 TEXT, TEXT2, GRID = "#191919", "#666666", "#e6e6e6"
 
@@ -63,7 +63,7 @@ def chart_by_olu(olu, tag, bench):
 
     parts = [("fire_no_route_inside_flood", "No route, lives inside flood zone", BLUE),
              ("fire_no_route_outside_flood", "No route, lives outside flood zone", ORANGE),
-             ("fire_crosses", f"Still reachable, but now over {bench:g} min", AQUA)]
+             ("fire_crosses", f"Still reachable, but now over {bench:g} min", YELLOW)]
 
     fig, ax = plt.subplots(figsize=(11, 0.48 * len(d) + 2.4))
     y = np.arange(len(d))
