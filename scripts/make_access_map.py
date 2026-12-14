@@ -24,7 +24,7 @@ Columns used from the routing file (EPSG:26910 points):
     Times are drive minutes; empty (NaN) = no route.
 
 Output:
-    docs/maps/access_map.html
+    outputs/maps/access_map.html
 """
 
 import argparse
@@ -43,7 +43,7 @@ import make_flood_explorer as fe  # noqa: E402  (same flood levels, facilities, 
 REPO_ROOT = fe.REPO_ROOT
 PROCESSED = fe.PROCESSED
 ASSETS = fe.ASSETS
-OUT_HTML = REPO_ROOT / "docs" / "maps" / "access_map.html"
+OUT_HTML = REPO_ROOT / "outputs" / "maps" / "access_map.html"
 DEFAULT_ACCESS = REPO_ROOT / "outputs" / "access_blocks_1p5_2p5ft_fire4min.gpkg"
 
 NEEDED_COLS = ["GEOID20", "people", "age65_people", "noveh_people", "pov150_people", "limeng_people",

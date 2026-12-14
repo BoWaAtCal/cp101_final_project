@@ -81,7 +81,7 @@ scenario. See `docs/scenario_water_level.md` and `docs/datum_handling.md`.
 
 ## Interactive maps
 
-Two standalone HTML maps in `docs/maps/` (open in a browser; they need an
+Two standalone HTML maps in `outputs/maps/` (open in a browser; they need an
 internet connection for the basemap and Leaflet):
 
 - `flood_explorer.html` (Map 1, `scripts/make_flood_explorer.py`): a slider

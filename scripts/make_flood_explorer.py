@@ -20,7 +20,7 @@ Inputs:
     data/map_annotations.csv                   optional explanatory labels (see below)
 
 Output:
-    docs/maps/flood_explorer.html
+    outputs/maps/flood_explorer.html
     data/processed/map_cache/level_<ft>.pkl   per-level results, so changing only the
                                               map's look re-runs in seconds (--rebuild
                                               after the input data changes)
@@ -60,7 +60,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 DATA = REPO_ROOT / "data"
 PROCESSED = DATA / "processed"
 ASSETS = Path(__file__).resolve().parent / "map_assets"
-OUT_HTML = REPO_ROOT / "docs" / "maps" / "flood_explorer.html"
+OUT_HTML = REPO_ROOT / "outputs" / "maps" / "flood_explorer.html"
 CACHE_DIR = PROCESSED / "map_cache"  # per-level results, so re-runs are quick
 
 DEFAULT_LEVELS = [0, 0.5, 1.0, 1.5, 2.0, 2.5]
