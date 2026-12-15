@@ -74,7 +74,6 @@ def main():
 
     # Charts and the interactive maps
     run("scripts/make_access_charts.py")
-    run("scripts/make_slide_figures.py")
     run("scripts/make_flood_explorer.py")
     run("scripts/make_access_map.py")
 
