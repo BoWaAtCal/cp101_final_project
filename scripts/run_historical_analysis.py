@@ -12,10 +12,11 @@ Results go to outputs/historical_analysis/ for visualize_historical_analysis.py.
 
 import io
 import time
-import urllib.request
 from pathlib import Path
 
 import pandas as pd
+
+from common import TIDE_STATIONS, fetch_hourly_water_levels
 
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -24,12 +25,6 @@ PROCESSED = REPO_ROOT / "data" / "processed"
 RONI_PATH = REPO_ROOT / "data" / "raw" / "RONI.ascii.txt"
 OUT_DIR = REPO_ROOT / "outputs" / "historical_analysis"
 
-STATIONS = {
-    "9414290": "san_francisco",
-    "9414750": "alameda",
-    "9414863": "richmond",
-    "9414523": "redwood_city",
-}
 STATION_LABELS = {
     "alameda": "Alameda",
     "redwood_city": "Redwood City",
@@ -38,12 +33,6 @@ STATION_LABELS = {
 }
 EL_NINO_WINTERS = ["1982-83", "1997-98", "2015-16"]
 NEUTRAL_THRESHOLD = 0.5
-
-DATAGETTER_URL = (
-    "https://api.tidesandcurrents.noaa.gov/api/prod/datagetter"
-    "?product=hourly_height&station={station}&begin_date={begin}&end_date={end}"
-    "&datum=MHHW&units=english&time_zone=gmt&format=csv&application=bay_flood_hotspots"
-)
 
 
 def winter_start(winter):
@@ -83,9 +72,7 @@ def load_hourly_mhhw(station, name, winter):
     path = RAW_DIR / f"{name}_{winter}_mhhw.csv"
     if not path.exists():
         start = winter_start(winter)
-        url = DATAGETTER_URL.format(station=station, begin=f"{start}1101", end=f"{start + 1}0331")
-        with urllib.request.urlopen(url, timeout=30) as r:
-            path.write_text(r.read().decode("utf-8"))
+        path.write_text(fetch_hourly_water_levels(station, f"{start}1101", f"{start + 1}0331"))
         time.sleep(0.3)
     text = path.read_text()
     if "Error" in text[:200]:
@@ -98,7 +85,7 @@ def station_anomalies(roni):
     rows = []
     for event in EL_NINO_WINTERS:
         neutral = winter_label(nearest_preceding_neutral(winter_start(event), roni))
-        for station, name in STATIONS.items():
+        for station, name in TIDE_STATIONS.items():
             ev = load_hourly_mhhw(station, name, event)
             ne = load_hourly_mhhw(station, name, neutral)
             if ev is None or ne is None:

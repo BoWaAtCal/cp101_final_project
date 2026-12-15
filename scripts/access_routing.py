@@ -19,7 +19,7 @@ from scipy.sparse import csr_matrix
 from scipy.sparse.csgraph import dijkstra
 from scipy.spatial import cKDTree
 
-from common import find_layer
+from common import GROUPS, find_layer
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DATA = REPO_ROOT / "data"
@@ -27,7 +27,6 @@ OUT = REPO_ROOT / "outputs"
 PROJ = "EPSG:26910"
 BUFFER_M = 804.672  # half a mile
 OFF_NETWORK_M = 500  # blocks farther than this from a road node are excluded
-GROUPS = ["age65", "noveh", "pov150", "limeng"]
 
 
 # ------------------------------------------------------------------ flood
@@ -38,9 +37,9 @@ def load_flood(path, ft, bounds):
     name = find_layer(layers, "slr", ft)
     crs = pyogrio.read_info(path, layer=name)["crs"]
     box = tuple(gpd.GeoSeries([shapely.box(*bounds).buffer(2000)], crs=PROJ).to_crs(crs).total_bounds)
-    g = gpd.read_file(path, layer=name, bbox=box).to_crs(PROJ)
-    geom = shapely.union_all(shapely.make_valid(g.geometry.values))
-    print(f"  {name}: {len(g):,} polygons, {geom.area / 4046.86:,.0f} acres")
+    polygons = gpd.read_file(path, layer=name, bbox=box).to_crs(PROJ)
+    geom = shapely.union_all(shapely.make_valid(polygons.geometry.values))
+    print(f"  {name}: {len(polygons):,} polygons, {geom.area / 4046.86:,.0f} acres")
     return geom
 
 
@@ -139,9 +138,9 @@ def weighted_percentile(values, weights, q):
 
 
 def label_olu(blocks, olu):
-    j = gpd.sjoin(blocks[["geometry"]], olu[["olu_name", "geometry"]], how="left", predicate="within")
-    j = j[~j.index.duplicated()]
-    name = j["olu_name"].copy()
+    joined = gpd.sjoin(blocks[["geometry"]], olu[["olu_name", "geometry"]], how="left", predicate="within")
+    joined = joined[~joined.index.duplicated()]
+    name = joined["olu_name"].copy()
     miss = name.isna()
     if miss.any():
         near = gpd.sjoin_nearest(blocks.loc[miss, ["geometry"]], olu[["olu_name", "geometry"]],
@@ -201,48 +200,48 @@ def analyze(edges, nodes, blocks, fire, hosp, flood_base, flood_en, olu, bench, 
     return out
 
 
-def summarize(b):
+def summarize(blocks):
     rows = []
-    b = b[~b["off_network"]].copy() if "off_network" in b.columns else b.copy()
-    b["lose"] = b["fire_cat"].isin(["crosses", "no route"])
-    for name, g in list(b.groupby("olu_name")) + [("ALL STUDY AREA", b)]:
-        p = g["people"]
-        r = {"olu_name": name, "study_people": p.sum(),
-             "fire_lose_people": p[g["lose"]].sum(),
-             "fire_lose_pct": 100 * p[g["lose"]].sum() / p.sum() if p.sum() else np.nan,
-             "fire_crosses": p[g["fire_cat"] == "crosses"].sum(),
-             "fire_no_route": p[g["fire_cat"] == "no route"].sum(),
-             # directly exposed = the home's own block point is inside the El Nino flood
-             # isolated = outside the flood but every road out is closed
-             "fire_no_route_inside_flood": p[(g["fire_cat"] == "no route") & g["in_flood_en"]].sum(),
-             "fire_no_route_outside_flood": p[(g["fire_cat"] == "no route") & ~g["in_flood_en"]].sum(),
-             "fire_already_beyond": p[g["fire_cat"] == "already beyond"].sum(),
-             "fire_p90_added_min": weighted_percentile(g["fire_added_min"], p, 0.9),
-             "hosp_no_route_people": p[g["hosp_no_route"]].sum(),
-             "hosp_p90_added_min": weighted_percentile(g["hosp_added_min"], p, 0.9)}
+    blocks = blocks[~blocks["off_network"]].copy() if "off_network" in blocks.columns else blocks.copy()
+    blocks["lose"] = blocks["fire_cat"].isin(["crosses", "no route"])
+    for name, group in list(blocks.groupby("olu_name")) + [("ALL STUDY AREA", blocks)]:
+        people = group["people"]
+        row = {"olu_name": name, "study_people": people.sum(),
+               "fire_lose_people": people[group["lose"]].sum(),
+               "fire_lose_pct": 100 * people[group["lose"]].sum() / people.sum() if people.sum() else np.nan,
+               "fire_crosses": people[group["fire_cat"] == "crosses"].sum(),
+               "fire_no_route": people[group["fire_cat"] == "no route"].sum(),
+               # directly exposed = the home's own block point is inside the El Nino flood
+               # isolated = outside the flood but every road out is closed
+               "fire_no_route_inside_flood": people[(group["fire_cat"] == "no route") & group["in_flood_en"]].sum(),
+               "fire_no_route_outside_flood": people[(group["fire_cat"] == "no route") & ~group["in_flood_en"]].sum(),
+               "fire_already_beyond": people[group["fire_cat"] == "already beyond"].sum(),
+               "fire_p90_added_min": weighted_percentile(group["fire_added_min"], people, 0.9),
+               "hosp_no_route_people": people[group["hosp_no_route"]].sum(),
+               "hosp_p90_added_min": weighted_percentile(group["hosp_added_min"], people, 0.9)}
         for grp in GROUPS:  # groups overlap: do not add these four
-            r[f"fire_lose_{grp}"] = g.loc[g["lose"], f"{grp}_people"].sum()
-            r[f"study_{grp}"] = g[f"{grp}_people"].sum()
-        rows.append(r)
-    t = pd.DataFrame(rows)
-    allrow = t[t["olu_name"] == "ALL STUDY AREA"]
-    t = t[t["olu_name"] != "ALL STUDY AREA"].sort_values("fire_lose_people", ascending=False)
-    return pd.concat([t, allrow], ignore_index=True).round(2)
+            row[f"fire_lose_{grp}"] = group.loc[group["lose"], f"{grp}_people"].sum()
+            row[f"study_{grp}"] = group[f"{grp}_people"].sum()
+        rows.append(row)
+    table = pd.DataFrame(rows)
+    allrow = table[table["olu_name"] == "ALL STUDY AREA"]
+    table = table[table["olu_name"] != "ALL STUDY AREA"].sort_values("fire_lose_people", ascending=False)
+    return pd.concat([table, allrow], ignore_index=True).round(2)
 
 
 def main():
-    p = argparse.ArgumentParser(description=__doc__.split("\n")[1])
-    p.add_argument("--baseline-ft", type=float, default=1.5)
-    p.add_argument("--elnino-ft", type=float, default=2.5)
-    p.add_argument("--fire-benchmark-min", type=float, default=4.0)
-    p.add_argument("--slr-gpkg", type=Path, default=DATA / "CA_SFBay_slr_final_dist.gpkg")
-    p.add_argument("--closure-rule", choices=["touch", "midpoint", "half"], default="half",
-                   help="when a flooded road closes: half = at least half its length is flooded (default), "
-                        "midpoint, or touch (any contact; strictest, use as a sensitivity run)")
-    p.add_argument("--include-standby", action="store_true",
-                   help="also route to the 2 hospitals with only a Standby ED (sensitivity run)")
-    p.add_argument("--county", nargs="*", help="only blocks in these 3-digit county FIPS (for a quick test)")
-    args = p.parse_args()
+    parser = argparse.ArgumentParser(description=__doc__.split("\n")[1])
+    parser.add_argument("--baseline-ft", type=float, default=1.5)
+    parser.add_argument("--elnino-ft", type=float, default=2.5)
+    parser.add_argument("--fire-benchmark-min", type=float, default=4.0)
+    parser.add_argument("--slr-gpkg", type=Path, default=DATA / "CA_SFBay_slr_final_dist.gpkg")
+    parser.add_argument("--closure-rule", choices=["touch", "midpoint", "half"], default="half",
+                        help="when a flooded road closes: half = at least half its length is flooded (default), "
+                             "midpoint, or touch (any contact; strictest, use as a sensitivity run)")
+    parser.add_argument("--include-standby", action="store_true",
+                        help="also route to the 2 hospitals with only a Standby ED (sensitivity run)")
+    parser.add_argument("--county", nargs="*", help="only blocks in these 3-digit county FIPS (for a quick test)")
+    args = parser.parse_args()
 
     import osmnx as ox
     print("Loading")

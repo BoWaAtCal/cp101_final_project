@@ -15,12 +15,12 @@ import geopandas as gpd
 import numpy as np
 import pandas as pd
 
+from common import BAY_AREA_COUNTY_FIPS, GROUPS
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
 RAW = REPO_ROOT / "data" / "raw" / "census"
 URL = "https://www2.census.gov/geo/tiger/TIGER2020/TABBLOCK20/tl_2020_06_tabblock20.zip"
 ZIP = RAW / "tl_2020_06_tabblock20.zip"
-BAY = ["001", "013", "041", "055", "075", "081", "085", "095", "097"]
-GROUPS = ["age65", "noveh", "pov150", "limeng"]
 
 
 def main():
@@ -30,7 +30,7 @@ def main():
         with urllib.request.urlopen(req, timeout=900) as r, open(ZIP, "wb") as f:
             while chunk := r.read(1 << 20):
                 f.write(chunk)
-    blocks = gpd.read_file(f"zip://{ZIP}", where="COUNTYFP20 IN ('" + "','".join(BAY) + "')")
+    blocks = gpd.read_file(f"zip://{ZIP}", where="COUNTYFP20 IN ('" + "','".join(BAY_AREA_COUNTY_FIPS) + "')")
     need = ["GEOID20", "POP20"]
     if any(c not in blocks.columns for c in need):
         raise SystemExit(f"Expected {need} in the TIGER block file; found {list(blocks.columns)}")

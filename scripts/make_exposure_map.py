@@ -17,6 +17,8 @@ from matplotlib.colors import BoundaryNorm
 from matplotlib.patches import Patch
 from matplotlib.colors import ListedColormap
 
+from common import GROUP_LABELS
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
 PROCESSED = REPO_ROOT / "data" / "processed"
 OUT_DIR = REPO_ROOT / "outputs"
@@ -31,8 +33,8 @@ LABEL_MIN_PEOPLE = 2000
 TOP_N = 12
 plt.rcParams["font.size"] = 13
 # Four vulnerable groups from ACS 2020-24 block groups (they overlap, so they are drawn side by side, not stacked or added).
-GROUPS = [("age65", "Age 65+", "#219ebc"), ("noveh", "No vehicle", "#023047"),
-          ("pov150", "Below 150% poverty", "#ffb703"), ("limeng", "Limited English", "#fb8500")]
+GROUP_COLORS = {"age65": "#219ebc", "noveh": "#023047", "pov150": "#ffb703", "limeng": "#fb8500"}
+GROUPS = [(g, label, GROUP_COLORS[g]) for g, label in GROUP_LABELS.items()]
 
 def main():
     p = argparse.ArgumentParser()

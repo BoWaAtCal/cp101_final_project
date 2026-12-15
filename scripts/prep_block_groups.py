@@ -10,12 +10,12 @@ from pathlib import Path
 import geopandas as gpd
 import pandas as pd
 
+from common import BAY_AREA_COUNTY_FIPS
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
 RAW = REPO_ROOT / "data" / "raw" / "census"
 OUT_PATH = REPO_ROOT / "data" / "processed" / "block_groups_bayarea.gpkg"
 TARGET_CRS = "EPSG:26910"
-
-BAY_AREA_COUNTY_FIPS = ["001", "013", "041", "055", "075", "081", "085", "095", "097"]
 
 
 def main():

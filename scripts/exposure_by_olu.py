@@ -16,7 +16,7 @@ import pandas as pd
 import pyogrio
 import shapely
 
-from common import find_layer
+from common import GROUPS, find_layer
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DATA = REPO_ROOT / "data"
@@ -26,8 +26,8 @@ TARGET_CRS = "EPSG:26910"
 
 M2_PER_ACRE = 4046.8564224
 M_PER_MILE = 1609.344
-# SVI tract percentage field -> short group name used in the output columns
-GROUPS = {"age65": "EP_AGE65", "noveh": "EP_NOVEH", "pov150": "EP_POV150", "limeng": "EP_LIMENG"}
+# Group short name -> SVI tract percentage field (only used if the ACS block-group file is missing)
+SVI_FIELDS = {"age65": "EP_AGE65", "noveh": "EP_NOVEH", "pov150": "EP_POV150", "limeng": "EP_LIMENG"}
 # TIGER MTFCC codes for primary roads (S1100) and secondary roads (S1200)
 MAJOR_ROAD_CODES = {"S1100", "S1200"}
 
@@ -35,7 +35,7 @@ MAJOR_ROAD_CODES = {"S1100", "S1200"}
 def parse_args():
     p = argparse.ArgumentParser(description=__doc__.split("\n")[1])
     p.add_argument("--scenario-ft", type=float, default=2.5,
-                   help="NOAA SLR scenario in ft above MHHW (default 2.5, from docs/scenario_water_level.md)")
+                   help="NOAA SLR scenario in ft above MHHW (default 2.5, from calc_scenario_water_level.py)")
     p.add_argument("--slr-gpkg", type=Path, default=DATA / "CA_SFBay_slr_final_dist.gpkg")
     p.add_argument("--include-low", action="store_true",
                    help="also count NOAA's unconnected low-lying areas as flooded")
@@ -49,8 +49,8 @@ def parse_args():
 def load_flood(args, olu):
     if not args.slr_gpkg.exists():
         raise FileNotFoundError(
-            f"{args.slr_gpkg} not found. It's gitignored -- download the CA SFBay SLR "
-            "vectors per the planning doc and put it in data/.")
+            f"{args.slr_gpkg} not found. It's gitignored -- copy it from the submission ZIP "
+            "or download the CA SFBay SLR vectors (see the README) and put it in data/.")
     layers = list(pyogrio.list_layers(args.slr_gpkg)[:, 0])
     wanted = [find_layer(layers, "slr", args.scenario_ft, required=False)]
     if args.include_low:
@@ -96,7 +96,7 @@ def load_population(args, svi):
             print("  WARNING: block-group file has no share_* columns -- using SVI tract percentages. "
                   "Run fetch_acs_blockgroups.py then prep_block_groups.py.")
             svi = svi.copy()
-            for g, field in GROUPS.items():
+            for g, field in SVI_FIELDS.items():
                 svi[f"share_{g}"] = svi[field].where(svi[field] >= 0) / 100.0
             bg = bg.merge(svi[["FIPS"] + share_cols], left_on=bg["GEOID"].str[:11], right_on="FIPS", how="left")
         pop = bg.rename(columns={args.pop_col: "pop"})[["GEOID", "pop"] + share_cols + ["geometry"]]
@@ -104,7 +104,7 @@ def load_population(args, svi):
     else:
         print(f"  WARNING: {args.block_groups} not found -- falling back to SVI tracts (E_TOTPOP).")
         svi = svi.copy()
-        for g, field in GROUPS.items():
+        for g, field in SVI_FIELDS.items():
             svi[f"share_{g}"] = svi[field].where(svi[field] >= 0) / 100.0
         pop = svi.rename(columns={"FIPS": "GEOID", "E_TOTPOP": "pop"})[["GEOID", "pop"] + share_cols + ["geometry"]]
         unit = "tract"

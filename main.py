@@ -44,7 +44,7 @@ def main():
     # Check
     noaa = DATA / "CA_SFBay_slr_final_dist.gpkg"
     if not noaa.exists():
-        sys.exit(f"Missing {noaa.relative_to(ROOT)}. Download NOAA file first (see the top of function for directions).")
+        sys.exit(f"Missing {noaa.relative_to(ROOT)}. Download NOAA file first (see the top of main.py for directions).")
 
     # Clean the base layers: OLUs, SVI tracts, roads
     run("data_processing.py")
