@@ -1,42 +1,11 @@
 """
-Map 1 (interactive, animated): who ends up in the water as the Bay rises.
+Builds Map 1, the animated flood map (outputs/maps/flood_explorer.html).
+A slider raises the water from the 1.5 ft baseline to the 2.5 ft El Nino level.
+Uses the same exposure method as exposure_by_olu.py. Optional map labels
+come from data/map_annotations.csv (lon, lat, min_ft, title, text).
 
-Builds one standalone HTML map. A slider at the bottom (with a play button)
-raises the water from base high tide to the El Nino scenario; a menu at the
-top left turns layers on and off; a box at the top right shows Bay-wide totals
-for the current water level.
-
-Usage (from the repo root, venv active):
-    python scripts/make_flood_explorer.py
-    python scripts/make_flood_explorer.py --levels 1.5 2.5      # fewer levels, smaller file
-
-Inputs:
-    data/CA_SFBay_slr_final_dist.gpkg          NOAA flood outlines (gitignored, download it)
-    data/processed/olu_primary.gpkg            30 shoreline zones (OLUs)
-    data/processed/block_groups_bayarea.gpkg   population + 4 vulnerable-group shares
-    data/processed/roads_bayarea.gpkg          TIGER roads
-    data/processed/hospitals_bayarea.gpkg      hospitals with an ER
-    data/processed/fire_stations_bayarea.gpkg  fire stations
-    data/map_annotations.csv                   optional explanatory labels (see below)
-
-Output:
-    outputs/maps/flood_explorer.html
-    data/processed/map_cache/level_<ft>.pkl   per-level results, so changing only the
-                                              map's look re-runs in seconds (--rebuild
-                                              after the input data changes)
-
-Runtime: the GIS work takes a few minutes per water level the first time.
-
-METHOD
-    Same as scripts/exposure_by_olu.py (its functions are reused): the NOAA
-    ocean-connected layer for each water level, clipped to the OLUs; people are
-    area-weighted from block groups; the four groups overlap, so they are shown
-    one at a time and never added together.
-
-LABELS
-    data/map_annotations.csv has columns lon, lat, min_ft, title, text. Each row
-    becomes a label on the map that appears once the water reaches min_ft.
-    Leave the file empty (header only) until examples are picked.
+Each water level's results are cached in data/processed/map_cache/, so use
+--rebuild after the input data changes.
 """
 
 import argparse

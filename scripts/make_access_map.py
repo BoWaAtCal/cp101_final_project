@@ -1,30 +1,12 @@
 """
-Map 2 (interactive, animated): who loses quick access to a fire station or
+Map 2: an interactive map of who loses quick access to a fire station or
 hospital when El Nino floods the roads.
 
-Reads the routing results from scripts/access_routing.py (one point per census
-block near the flood) and shows them for the two water levels it compares:
-the King Tide alone (1.5 ft) and King Tide + El Nino (2.5 ft). A slider with a
-play button switches between them; the layout, icons and flood zone match Map 1
-(scripts/make_flood_explorer.py).
-
-Usage (from the repo root, venv active):
-    python scripts/make_access_map.py
-    python scripts/make_access_map.py --access outputs/access_blocks_FAKE.gpkg   # test data
-
-Inputs:
-    outputs/access_blocks_1p5_2p5ft_fire4min.gpkg   from scripts/access_routing.py
-    data/processed/map_cache/level_1.5.pkl, level_2.5.pkl
-                                     flood shapes from Map 1 (built here if missing)
-    data/processed/olu_primary.gpkg, hospitals_bayarea.gpkg, fire_stations_bayarea.gpkg
-
-Columns used from the routing file (EPSG:26910 points):
-    GEOID20, people, age65_people, noveh_people, pov150_people, limeng_people,
-    olu_name, fire_t_base, fire_t_en, hosp_t_base, hosp_t_en, fire_cat, off_network
-    Times are drive minutes; empty (NaN) = no route.
-
-Output:
-    outputs/maps/access_map.html
+Reads the block-by-block results from access_routing.py and shows them at
+the 1.5 ft King Tide and the 2.5 ft El Nino level, with a slider to switch
+between them. Blocks are colored by whether a fire station is within 4 minutes,
+beyond it, or has no route. The flood shapes, icons and layout are reused
+from Map 1 (make_flood_explorer.py) so the two maps match.
 """
 
 import argparse

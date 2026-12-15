@@ -1,24 +1,10 @@
 """
-Step 1: CO-OPS water levels, converted to a common vertical datum (NAVD88).
+Downloads hourly water levels for 4 Bay Area tide stations over 4 past winters,
+plus the El Nino index (RONI), for the historical comparison.
 
-Pulls hourly water levels for the 4 Bay Area stations x 4 winters listed in
-the project planning doc, in MHHW (as the doc's example query specifies),
-then converts each series to NAVD88 using that STATION's own official
-MHHW<->NAVD88 offset (from the CO-OPS Datums API) -- these offsets are NOT
-the same Bay-wide; they range ~5.9-7.0 ft across these 4 stations because
-tidal range amplifies moving south/inland in the Bay. See
-docs/datum_handling.md for why this matters and isn't a single number.
-
-Usage:
-    source .venv/bin/activate
-    python scripts/fetch_tide_levels.py
-
-Outputs:
-    data/raw/tide_levels/<station>_<winter>_mhhw.csv      (as downloaded)
-    data/processed/tide_levels_navd88.csv                  (all stations/
-        winters combined, water level converted to NAVD88, plus the MHHW
-        original and the offset used, for traceability)
-    data/raw/RONI.ascii.txt                                 (ENSO index)
+Each station's levels are converted from MHHW to NAVD88 using that station's
+own offset, since the offsets differ by about a foot across the Bay
+(see docs/datum_handling.md).
 """
 
 import csv
@@ -40,10 +26,7 @@ STATIONS = {
     "9414523": "redwood_city",
 }
 
-# Nov 1 - Mar 31. Per the doc: 1997-98 and 2015-16 are strong El Nino
-# winters; 1982-83 and 2023-24 need confirming against RONI (both are
-# historically strong/moderate El Nino winters too -- this script does not
-# itself classify them, it just pulls the data; see RONI.ascii.txt).
+# Nov 1 to Mar 31 of each El Nino winter
 WINTERS = {
     "1982-83": ("19821101", "19830331"),
     "1997-98": ("19971101", "19980331"),

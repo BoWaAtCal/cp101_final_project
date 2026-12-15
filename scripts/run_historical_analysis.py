@@ -1,28 +1,13 @@
 """
-El Nino historical comparison + inputs for scripts/visualize_historical_analysis.py.
+Checks how much past El Nino winters actually raised Bay Area high tides, as a
+reality check on the +1 ft El Nino scenario.
 
-For each historical El Nino winter in data/processed/tide_levels_navd88.csv
-(1982-83, 1997-98, 2015-16), compares each station's high water against the
-nearest PRECEDING ENSO-neutral winter at the same station. "Neutral" means
-all three winter RONI seasons (NDJ, DJF, JFM) are within +/-0.5. 2023-24 is
-left out: its nearest preceding neutral winter (2019-20) is four years back.
-
-Anomaly = El Nino winter statistic - neutral winter statistic, in ft (MHHW,
-so each station is compared against its own datum). Station anomalies are
-then averaged into one value per event. Stations with no data for either
-winter are skipped (see docs/datum_handling.md for the known gaps).
-
-Neutral-winter hourly water levels are downloaded from CO-OPS on the first
-run and cached in data/raw/tide_levels/, so later runs work offline.
-
-Usage:
-    python scripts/run_historical_analysis.py
-
-Outputs (outputs/historical_analysis/):
-    historical_event_summary.csv  one row per El Nino winter
-    station_anomalies.csv         one row per El Nino winter x station
-    predicted_monthly_peaks.csv   2026-27 monthly max predicted high tide,
-                                  ft above MHHW, one column per station
+For each El Nino winter (1982-83, 1997-98, 2015-16), each tide station's high
+water is compared to the closest earlier neutral winter at the same station,
+and the differences are averaged per winter. 2023-24 is left out because its
+closest neutral winter is four years earlier. Tide data for the neutral winters
+is downloaded the first time and cached in data/raw/tide_levels/.
+Results go to outputs/historical_analysis/ for visualize_historical_analysis.py.
 """
 
 import io

@@ -1,55 +1,10 @@
 """
-Emergency-service access: how much longer is the drive from each home block to
-the nearest fire station and hospital when El Nino floods the roads?
+Emergency access: how much longer is the drive from each block to the nearest
+fire station and hospital when the El Nino flood closes roads?
 
-    python scripts/access_routing.py                       # baseline 1.5 ft vs El Nino 2.5 ft
-    python scripts/access_routing.py --baseline-ft 1.5 --elnino-ft 2.5 --fire-benchmark-min 4
-
-Inputs (road network: fetch_osm_inputs.py; blocks: prep_blocks.py; facilities: fetch_facilities.py, see docs/facilities.md):
-    data/raw/osm/drive_network.graphml          OSM drive network with free-flow travel_time (s)
-    data/processed/fire_stations_bayarea.gpkg   578 fire stations (OSM, deduplicated) -- scripts/fetch_facilities.py
-    data/processed/hospitals_bayarea.gpkg       hospitals with a licensed emergency department
-                                                (HCAI listing); the 69 with ed_routing=True are used
-                                                (--include-standby adds the 2 standby EDs)
-    data/processed/blocks_bayarea.gpkg          populated blocks (points) with people + 4 group counts
-    data/processed/olu_primary.gpkg             the 30 OLUs
-    data/CA_SFBay_slr_final_dist.gpkg           NOAA layers (ocean-connected "_slr_" layers)
-
-METHOD
-  Study area  = El Nino flood extent (ocean-connected NOAA layer) + 0.5 mile (805 m).
-                Homes = blocks whose point lies in the study area. Each block is
-                labeled with its OLU (inside it, else nearest OLU within 0.5 mi,
-                else "outside OLUs").
-  Roads       = full drive network. In each scenario every road segment with at
-                least half its length inside the flood extent is removed (rule
-                "half"; --closure-rule touch/midpoint are sensitivity runs; in the
-                Marin test all three gave results within about 10% of each other), EXCEPT bridges and tunnels
-                (kept: the flood layer is a bathtub model that does not know they
-                span the water). A fire station or hospital that lies inside the
-                flood extent is out of service in that scenario.
-  Times       = free-flow drive minutes to the nearest working facility of each
-                kind (multi-source Dijkstra), same snap node for a block in both
-                scenarios. t_base for the baseline layer, t_en for El Nino.
-  Fire stations (benchmark B, default 4 min; run again with 8):
-        stays within    t_en <= B
-        crosses         t_base <= B < t_en   (was inside the benchmark, now outside)
-        already beyond  t_base > B           (outside before the flood too)
-        no route        no road path to any working station in El Nino
-      "People losing access" = crosses + no route.
-  Hospitals   = minutes added (t_en - t_base); no threshold; "no route" counted.
-  Summary     = people-weighted 90th percentile of minutes added per OLU; OLUs
-                ranked by number of people losing fire-station access, with the
-                percent of the OLU's study-area people and the P90 beside it.
-                No composite score. The four vulnerable groups are summed
-                separately (they overlap).
-
-LIMITS (say these in the report): free-flow speeds, no traffic or emergency
-vehicle speeds, no depth-dependent passability (a flooded road is closed at any
-depth), NFPA 1710's 4-min benchmark is voluntary and is travel time only.
-
-Outputs:
-    outputs/access_blocks_<base>_<en>.csv / .gpkg    one row per block
-    outputs/access_by_olu_<base>_<en>.csv            the ranking table
+Steps: close flooded roads (bridges stay open), find drive times to the nearest
+working facility for the 1.5 ft and 2.5 ft scenarios, label each block by
+whether it loses 4-minute fire access, then total people by OLU.
 """
 
 import argparse
@@ -120,12 +75,7 @@ def prepare_network(edges, nodes):
 
 
 def closed_edges(net, flood, rule="touch"):
-    """Boolean mask: edges closed by the flood (bridges/tunnels never close).
-
-    rule "touch"    closes any edge that touches the flood extent (the strictest rule)
-         "midpoint" closes an edge only if its midpoint is inside the flood
-         "half"     closes an edge only if at least half its length is inside the flood
-    """
+    # Which road segments the flood closes. rule = touch, midpoint, or half (default: at least half the segment is flooded). Bridges and tunnels never close.
     mask = np.zeros(len(net["u"]), bool)
     if flood is not None and not flood.is_empty:
         idx = net["geom"].sindex.query(flood, predicate="intersects")
@@ -262,7 +212,7 @@ def summarize(b):
              "fire_lose_pct": 100 * p[g["lose"]].sum() / p.sum() if p.sum() else np.nan,
              "fire_crosses": p[g["fire_cat"] == "crosses"].sum(),
              "fire_no_route": p[g["fire_cat"] == "no route"].sum(),
-             # directly exposed = the home's own block point is inside the El Nino flood;
+             # directly exposed = the home's own block point is inside the El Nino flood
              # isolated = outside the flood but every road out is closed
              "fire_no_route_inside_flood": p[(g["fire_cat"] == "no route") & g["in_flood_en"]].sum(),
              "fire_no_route_outside_flood": p[(g["fire_cat"] == "no route") & ~g["in_flood_en"]].sum(),

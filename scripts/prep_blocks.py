@@ -1,25 +1,11 @@
 """
-2020 census blocks as population points, scaled to ACS 2020-24 block-group totals.
+Turns 2020 census blocks into population points, so drive times in
+access_routing.py start where people actually live. Run prep_block_groups.py first.
 
-    python scripts/prep_blocks.py          # downloads ~150 MB, needs internet
-
-Why: homes are placed at block level (the finest level with a count), and the
-ACS block-group totals and group shares (prep_block_groups.py) are the newer,
-consistent figures. Each block's 2020 count is scaled so the blocks in a block
-group add up to its ACS total, then the group shares are applied.
-
-    block people = POP20 x (ACS block-group pop / sum of POP20 in that block group)
-    block group people (age65 etc.) = block people x the block group's share
-
-Notes for the methods: 2020 block counts carry differential-privacy noise, so
-single blocks are noisy; only the OLU-level totals should be quoted. A block
-group whose blocks all have POP20 = 0 but ACS pop > 0 loses its people (counted
-and printed). Block points are TIGER representative points (always inside the
-block polygon).
-
-Output: data/processed/blocks_bayarea.gpkg (points, EPSG:26910) with GEOID20,
-bg (12-digit block-group id), people, age65_people, noveh_people,
-pov150_people, limeng_people.
+Each block's 2020 count is scaled so the blocks in a block group add up to that
+block group's newer ACS total, then the block group's vulnerable-group shares
+are applied. Single blocks are noisy (the 2020 census adds privacy noise),
+so only report totals by OLU, not individual blocks.
 """
 
 import urllib.request

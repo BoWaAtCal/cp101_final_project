@@ -1,56 +1,10 @@
 """
-Step 6: exposure analysis -- overlay the inundation layer on population,
-and roads, and total everything by OLU into one table.
+Counts who and what is in the water for one flood level, totaled by OLU.
 
-Usage:
-    source .venv/bin/activate
-    python scripts/exposure_by_olu.py                 # 2.5 ft (step 5's pick)
-    python scripts/exposure_by_olu.py --scenario-ft 2 # any other NOAA layer
-
-Inputs:
-    data/CA_SFBay_slr_final_dist.gpkg      NOAA SLR vectors (gitignored, download
-                                           manually -- see the planning doc)
-    data/processed/olu_primary.gpkg        the 30 OLUs (join skeleton)
-    data/processed/block_groups_bayarea.gpkg
-                                           block groups with a population column
-                                           (see POPULATION below)
-    data/processed/svi_bayarea_tracts.gpkg SVI percentages for the four vulnerable groups
-    data/processed/roads_bayarea.gpkg      TIGER roads
-
-Outputs:
-    outputs/exposure_by_olu_<scenario>.csv   one row per OLU, one column per metric
-    outputs/exposure_by_olu_<scenario>.gpkg  same table joined to OLU polygons (for maps)
-
-FLOOD LAYER
-    NOAA's file has one layer per scenario. Layers containing "_slr_" are the
-    ocean-connected inundation; layers containing "_low_" are unconnected
-    low-lying areas that *may* flood. This uses the "_slr_" layer only by
-    default; pass --include-low to add the low-lying areas.
-
-POPULATION (midterm method, per the planning doc)
-    Area-weighted: each block group's population is spread evenly over its
-    area, so a block group that is 20% flooded contributes 20% of its people.
-    This overcounts where block groups include marsh/parks/industrial land;
-    step 11 replaces it with SFEI's dasymetric building-level estimates.
-
-    The block-group file isn't in the repo yet. It needs a 12-digit `GEOID`
-    column and a population column (default `pop`, e.g. ACS B01003_001E).
-    If it's missing, the script falls back to SVI tracts (E_TOTPOP) and
-    says so in the `pop_unit` output column -- coarser, same method.
-
-VULNERABLE GROUPS (four indicators, no composite score)
-    Counted at block-group level from ACS 2020-2024 (same vintage as the
-    population), using scripts/fetch_acs_blockgroups.py:
-        age65   B01001   share of people aged 65+
-        noveh   B25044   share of households with no vehicle
-        pov150  C17002   share of people below 150% of the poverty line
-        limeng  C16002   share of households that are limited-English-speaking
-    Exposed people in a group = exposed people x that block group's share.
-    The groups overlap (one person can be in several), so the four columns
-    must NOT be added together. noveh and limeng are household shares applied
-    to people, an approximation. ACS block-group shares carry large margins of
-    error. If the block-group file lacks share_* columns the script falls back
-    to CDC SVI tract percentages (ACS 2018-2022) and says so.
+Takes NOAA's Bay-connected flood layer, overlays it on block groups and roads,
+and adds up flooded people, the four vulnerable groups, and miles of road.
+People are area-weighted: if 30% of a block group floods, 30% of its people count.
+The four groups overlap, so never add their columns together.
 """
 
 import argparse

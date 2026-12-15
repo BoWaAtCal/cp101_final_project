@@ -1,36 +1,8 @@
 """
-Download ACS 2020-2024 5-year block-group data for the 9 Bay Area counties:
-total population plus the four vulnerable groups, all at block-group level.
-
-Why block groups: the Census Bureau publishes no ACS data for blocks, so a
-block group is the finest level that has poverty, vehicle, age and language
-counts. Release: 2020-2024 ACS 5-year, 2026-01-29 (the newest available).
-The Census API now needs a key; the table-based summary file does not.
-
-    python scripts/fetch_acs_blockgroups.py      # needs internet, a few minutes
-
-Tables (summary-file URL pattern:
-https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-<table>.dat)
-    B01003  total population                      -> pop
-    B01001  sex by age                            -> age65   (people 65+;  universe = all people)
-                                                     E020-E025 male, E044-E049 female
-    B25044  tenure by vehicles available          -> noveh   (households with no vehicle;
-                                                     E003 owner + E010 renter; universe = households)
-    C17002  ratio of income to poverty level      -> pov150  (people below 150% of poverty;
-                                                     E002-E005; universe = people with poverty status)
-    C16002  household language by limited-English -> limeng  (limited-English-speaking households;
-                                                     E004+E007+E010+E013; universe = households)
-
-Outputs:
-    data/raw/census/acs2024_b01003_bayarea_blockgroups.csv   (population, as before)
-    data/raw/census/acs2024_groups_bayarea_blockgroups.csv
-        GEOID, <g>_count, <g>_universe, share_<g> for each group <g>
-        (share = count / universe; empty when the universe is 0)
-
-Notes for the methods: age65 and pov150 count people, noveh and limeng count
-households (a household share is applied to people, an approximation). ACS
-block-group estimates have large margins of error. The script checks that the
-columns exist and that shares fall in 0-1, and stops with a message if not.
+Downloads ACS 2020-2024 block-group data for the 9 Bay Area counties: total
+population and the four vulnerable groups. We use block groups because they're
+the smallest census unit that has poverty, vehicle, age and language data.
+It uses the Census summary files, which don't need an API key.
 """
 
 import tempfile
@@ -45,7 +17,7 @@ BASE = "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-bas
 BAY_AREA_COUNTY_FIPS = ["001", "013", "041", "055", "075", "081", "085", "095", "097"]
 PREFIXES = tuple(f"1500000US06{c}" for c in BAY_AREA_COUNTY_FIPS)
 
-# group -> (table, [count columns], universe column)
+# group -> (ACS table, count columns, total column). B01001 = age, B25044 = vehicles, C17002 = poverty, C16002 = language
 GROUPS = {
     "age65": ("b01001", [f"B01001_E{i:03d}" for i in (*range(20, 26), *range(44, 50))], "B01001_E001"),
     "noveh": ("b25044", ["B25044_E003", "B25044_E010"], "B25044_E001"),
@@ -84,7 +56,7 @@ def read_bay_area(table, columns):
 def main():
     OUT_DIR.mkdir(parents=True, exist_ok=True)
 
-    # population (unchanged output file)
+    # total population
     pop = read_bay_area("b01003", ["B01003_E001", "B01003_M001"])
     pop.to_csv(OUT_DIR / "acs2024_b01003_bayarea_blockgroups.csv", index=False)
     print(f"  {pop['B01003_E001'].sum():,.0f} people")

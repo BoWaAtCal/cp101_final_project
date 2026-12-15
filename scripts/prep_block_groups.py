@@ -1,34 +1,8 @@
 """
-Block groups + ACS population, for scripts/exposure_by_olu.py.
-
-Inputs (in data/raw/census/):
-    tl_2022_06_bg.zip
-        TIGER/Line 2022 block-group boundaries, all of California. These are
-        the 2020-census block groups, the same boundaries the ACS 2020-2024
-        estimates use, so they join one-to-one on the 12-digit GEOID.
-        https://www2.census.gov/geo/tiger/TIGER2022/BG/tl_2022_06_bg.zip
-    acs2024_b01003_bayarea_blockgroups.csv
-        ACS 2020-2024 5-year table B01003 (total population) for block
-        groups in the 9 Bay Area counties. Create it with
-        scripts/fetch_acs_blockgroups.py (no API key needed).
-        Columns: GEO_ID (e.g. 1500000US060014001001), B01003_E001
-        (estimate), B01003_M001 (margin of error).
-
-    acs2024_groups_bayarea_blockgroups.csv
-        Block-group shares for the four vulnerable groups (65+, no vehicle,
-        below 150% poverty, limited English), also from fetch_acs_blockgroups.py.
-
-Vintages: population and group shares are both ACS 2020-2024, at block-group
-level (the finest level the ACS publishes). The CDC SVI tract file is no
-longer used for the group shares.
-
-Usage:
-    python scripts/prep_block_groups.py
-
-Output:
-    data/processed/block_groups_bayarea.gpkg
-        Bay Area block groups, EPSG:26910, with GEOID (12 digits), pop
-        (ACS estimate), pop_moe (margin of error).
+Joins ACS population and vulnerable-group shares to the census block-group
+boundaries for the 9 Bay Area counties. Run fetch_acs_blockgroups.py first.
+Boundaries: TIGER/Line 2022 block groups for California (tl_2022_06_bg.zip),
+https://www2.census.gov/geo/tiger/TIGER2022/BG/tl_2022_06_bg.zip
 """
 
 from pathlib import Path

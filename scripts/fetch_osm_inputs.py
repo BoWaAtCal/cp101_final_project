@@ -1,25 +1,10 @@
 """
-Download the drivable road network from OpenStreetMap.
+Downloads the drivable road network from OpenStreetMap, with speed limits and
+free-flow travel times, for the El Nino flood area plus a 15 km margin so
+routes can reach fire stations and hospitals outside the flood.
 
-    python scripts/fetch_osm_inputs.py                 # whole study region (slow: 10-40 min)
-    python scripts/fetch_osm_inputs.py --county 041    # one county first (Marin), to test
-    python scripts/fetch_osm_inputs.py --overpass-url https://overpass.kumi.systems/api   # force one server
-
-The public Overpass servers are often busy (502 / timeouts). The script tries
-each server in OVERPASS_SERVERS with a tiny test query, uses the first that
-answers, and moves on to the next one if the big download fails partway.
-
-What it downloads, for the region = 2.5 ft ocean-connected flood extent plus a
-margin (--margin-km, default 15 km, so routes can reach facilities outside the
-flood zone):
-    data/raw/osm/drive_network.graphml      drivable roads, with speeds and free-flow travel times
-
-Free-flow speeds: osmnx uses the road's maxspeed tag where present, else the
-average for its road type. That ignores traffic, signals and emergency-vehicle
-speed, so every time here is a free-flow estimate, the same in both scenarios.
-
-Facilities are NOT downloaded here: hospitals (HCAI licensed EDs) and fire
-stations come from scripts/fetch_facilities.py (docs/facilities.md).
+The public servers are often busy, so the script tries several and switches if
+one fails partway. NOTE: full download takes around 30 minutes.
 """
 
 import argparse
