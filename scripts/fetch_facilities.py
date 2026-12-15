@@ -1,59 +1,7 @@
 """
-Emergency facilities for the access analysis: hospitals with an emergency
-department, and fire stations, for the 9 Bay Area counties plus a 10-mile
-margin, each flagged for whether it sits inside the NOAA flood zone.
-
-Usage:
-    source .venv/bin/activate
-    python scripts/fetch_facilities.py                    # download + build
-    python scripts/fetch_facilities.py --offline          # rebuild from data/raw/facilities/
-    python scripts/fetch_facilities.py --slr-gpkg PATH    # NOAA file somewhere else
-
-Inputs:
-    HCAI "Licensed Healthcare Facility Listing" (current release), CSV from
-        data.chhs.ca.gov -> data/raw/facilities/hcai_current_facility_listing.csv
-    OpenStreetMap amenity=fire_station via the Overpass API
-        -> data/raw/facilities/osm_fire_stations.json
-    data/processed/block_groups_bayarea.gpkg   (county outlines for the study area)
-    data/CA_SFBay_slr_final_dist.gpkg          NOAA SLR vectors (gitignored)
-
-Outputs (EPSG:26910 points):
-    data/processed/hospitals_bayarea.gpkg
-    data/processed/fire_stations_bayarea.gpkg
-    outputs/facilities_summary.csv             counts by county and flood flag
-
-STUDY AREA
-    Union of the 9 counties, buffered 10 miles (16,093 m). The margin keeps
-    facilities just across a county line, so blocks near the edge of the
-    region aren't treated as farther from help than they are.
-
-HOSPITALS (HCAI)
-    Kept: LICENSE_CATEGORY_DESC == "General Acute Care Hospital", status Open,
-    and ER_SERVICE_LEVEL_DESC of Basic, Comprehensive or Trauma. That is a
-    licensed 24-hour emergency department. "Standby" EDs (physician available
-    "within a reasonable time") are kept in the file but flagged
-    `ed_routing = False`, so the routing can include or drop them as a
-    sensitivity run. Hospitals with no ER service are dropped. HCAI's own
-    LATITUDE/LONGITUDE are used; no geocoding.
-
-FIRE STATIONS (OSM)
-    amenity=fire_station nodes, ways and relations; ways/relations become
-    their center point. Features with an OSM lifecycle prefix (disused:,
-    abandoned:, ...) or whose name says training center / museum /
-    administration building are dropped; headquarters stations are kept,
-    since most are staffed. A station
-    mapped twice (a node inside its building outline) is collapsed: points
-    within 75 m of each other are merged, keeping the one with the most tags.
-    OSM is volunteer-mapped, so completeness is not guaranteed; see
-    docs/facilities.md for the spot checks.
-
-FLOOD FLAGS
-    in_flood_1_5ft / in_flood_2_5ft: point is inside NOAA's ocean-connected
-    ("_slr_") polygon for king tide (1.5 ft) / king tide + El Nino (2.5 ft).
-    in_low_*: inside the unconnected low-lying layer ("may flood").
-    The NOAA SF Bay file does not cover the outer coast or Suisun/Carquinez,
-    so facilities there read False because there is no data, not because
-    they are known to be dry.
+Gets hospitals with an ER (from HCAI) and fire stations (from OpenStreetMap)
+for the 9 Bay Area counties plus a 10-mile margin, and marks which ones
+are inside the flood zone. Details on the filtering are in docs/facilities.md.
 """
 
 import argparse
