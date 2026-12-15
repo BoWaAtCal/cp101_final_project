@@ -303,7 +303,7 @@ def build_map(data, out):
                    zoom_control=False, control_scale=True, prefer_canvas=True)
     folium.TileLayer(  # light gray basemap, no API key needed
         tiles="https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}",
-        attr="Tiles &copy; Esri", max_zoom=16).add_to(m)
+        attr="Data: NOAA OCM, Census ACS 2020&ndash;24 &amp; TIGER/Line, CA HCAI, OpenStreetMap, SFEI | Tiles &copy; Esri", max_zoom=16).add_to(m)
     m.get_root().title = "Rising water: who ends up in the Bay"
     # encoding="utf-8" matters on Windows, which otherwise reads files as cp1252
     # and turns characters like "–" and "ñ" into garbage.

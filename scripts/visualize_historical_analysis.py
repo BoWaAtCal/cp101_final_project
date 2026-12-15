@@ -72,8 +72,6 @@ def main():
     axis.set_ylabel("Anomaly versus matched neutral winter (ft)")
     axis.set_ylim(0, max(1.45, events["max_anomaly_ft"].max() + 0.2))
     axis.legend(frameon=False, loc="upper right", fontsize=11)
-    axis.grid(axis="y", color=GRID, linewidth=0.7)
-    axis.set_axisbelow(True)
     label_bars(axis)
     save(figure, "el_nino_anomalies.png")
 

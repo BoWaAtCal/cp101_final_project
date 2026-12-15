@@ -62,7 +62,7 @@ def chart_by_olu(olu, tag, bench):
     style(ax)
     ax.legend(loc="lower left", bbox_to_anchor=(-0.02, 1.0), ncol=1, frameon=False,
               fontsize=11, handlelength=1.2, borderaxespad=0.3)
-    ax.set_title(f"People losing {bench:g}-minute fire-station access by OLU, 1.5 ft → 2.5 ft", loc="left", fontsize=14, color=TEXT, pad=78)
+    ax.set_title(f"People who lose 4-minute fire-station access when water rises from 1.5 to 2.5 ft", loc="left", fontsize=14, color=TEXT, pad=78)
     out = OUT_DIR / f"access_loss_by_olu_{tag}.png"
     fig.savefig(out, dpi=200, bbox_inches="tight", facecolor="white")
     plt.close(fig)

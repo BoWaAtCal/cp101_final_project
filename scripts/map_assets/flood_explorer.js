@@ -127,6 +127,7 @@ window.addEventListener("load", function () {
     const div = L.DomUtil.create("div", "fe-panel");
     const opts = Object.entries(D.groups).map(([k, n]) => `<option value="${k}">${n}</option>`).join("");
     div.innerHTML = `
+      <h2 style="margin:0 0 6px;font-size:16px">Map 1: Who lives where the water goes?</h2>
       <h3>Layers</h3>
       <label><input type="checkbox" data-layer="flood" checked>
         <span class="fe-swatch" style="background:#80ced7;opacity:.6"></span>Flood Zone</label>

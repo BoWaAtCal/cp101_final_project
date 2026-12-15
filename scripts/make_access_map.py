@@ -189,7 +189,7 @@ def build_map(data, out):
                    zoom_control=False, control_scale=True, prefer_canvas=True)
     folium.TileLayer(
         tiles="https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}",
-        attr="Tiles &copy; Esri", max_zoom=16).add_to(m)
+        attr="Data: NOAA OCM, OpenStreetMap, CA HCAI, Census ACS 2020&ndash;24, SFEI | Tiles &copy; Esri", max_zoom=16).add_to(m)
     m.get_root().title = "Flooded roads: who loses quick access to help"
     # encoding="utf-8" matters on Windows (otherwise characters like "–" get garbled)
     css = "\n".join((ASSETS / f).read_text(encoding="utf-8") for f in ["flood_explorer.css", "access_map.css"])

@@ -141,6 +141,7 @@ window.addEventListener("load", function () {
   menu.onAdd = function () {
     const div = L.DomUtil.create("div", "fe-panel");
     div.innerHTML = `
+      <h2 style="margin:0 0 6px;font-size:16px">Map 2: Who can still be reached?</h2>
       <h3>Layers</h3>
       <label><input type="checkbox" data-layer="flood" checked>
         <span class="fe-swatch" style="background:#3b8bd9;opacity:.6"></span>Flood Zone</label>
