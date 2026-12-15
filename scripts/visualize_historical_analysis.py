@@ -15,11 +15,11 @@ DATA_DIR = ROOT / "outputs" / "historical_analysis"
 
 NAVY = "#023047"
 BLUE = "#219ebc"
-LIGHTBLUE = "#8ecae6"
 YELLOW = "#ffb703"
 ORANGE = "#fb8500"
 GRAY = "#5B6573"
 GRID = "#D9DEE5"
+BLACK = "#191919"
 
 
 def label_bars(axis, decimals=2):
@@ -61,7 +61,7 @@ def main():
         x - width / 2,
         events["p95_anomaly_ft"],
         width,
-        color=LIGHTBLUE,
+        color=NAVY,
         label="95th-percentile anomaly",
     )
     axis.bar(
@@ -71,7 +71,7 @@ def main():
         color=YELLOW,
         label="Maximum anomaly",
     )
-    axis.axhline(1.0, color=NAVY, linewidth=1.4, linestyle="--", label="+1-ft assumption")
+    axis.axhline(1.0, color=BLACK, linewidth=1.4, linestyle="--", label="+1-ft assumption")
     axis.set_xticks(x, events["event_winter"])
     axis.set_xlabel("El Niño winter (Nov–Mar)")
     axis.set_ylabel("Anomaly versus matched neutral winter (ft)")
@@ -88,7 +88,7 @@ def main():
         events["winter_roni"],
         events["p95_anomaly_ft"],
         s=95,
-        color=BLUE,
+        color=NAVY,
         edgecolor="white",
         linewidth=1.2,
         zorder=3,
@@ -126,7 +126,7 @@ def main():
     figure, axis = plt.subplots(figsize=(8, 5), constrained_layout=True)
     station_colors = {
         "Alameda": BLUE,
-        "Redwood City": LIGHTBLUE,
+        "Redwood City": NAVY,
         "Richmond": YELLOW,
         "San Francisco": ORANGE,
     }
