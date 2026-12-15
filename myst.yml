@@ -4,16 +4,14 @@ project:
   id: 1ac33a4d-ba21-4b3f-ad25-cbb6523d94e4
   title: When Flooded Roads Become Barriers to Emergency Access
   toc:
-    - file: website/summary.ipynb
-    - title: Interactive Maps
+    - file: website/introduction.ipynb
+    - file: website/methods.ipynb
+    - title: Results
       children:
+        - file: website/findings.ipynb
         - file: website/interactive_map_1.ipynb
         - file: website/interactive_map_2.ipynb
-    - file: website/findings.ipynb
-    - title: Methods
-      children:
-        - file: website/methods_and_results.ipynb
-        - file: website/reproducibility.ipynb
+    - file: website/reproducibility.ipynb
     - file: website/references.ipynb
   # description:
   # keywords: []
