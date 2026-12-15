@@ -11,8 +11,10 @@ project:
         - file: website/findings.ipynb
         - file: website/interactive_map_1.ipynb
         - file: website/interactive_map_2.ipynb
+    - file: website/limitations_future_work.ipynb
     - file: website/reproducibility.ipynb
     - file: website/references.ipynb
+    - file: website/ai_disclosure.ipynb
   # description:
   # keywords: []
   authors:
