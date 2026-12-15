@@ -30,7 +30,7 @@ BINS = [0, 250, 1000, 2500, 5000, 8000, 14000]
 LABEL_MIN_PEOPLE = 2000
 TOP_N = 12
 plt.rcParams["font.size"] = 13
-# Four vulnerable groups from SVI's tract percentages (they overlap, so they are drawn side by side, not stacked or added).
+# Four vulnerable groups from ACS 2020-24 block groups (they overlap, so they are drawn side by side, not stacked or added).
 GROUPS = [("age65", "Age 65+", "#219ebc"), ("noveh", "No vehicle", "#023047"),
           ("pov150", "Below 150% poverty", "#ffb703"), ("limeng", "Limited English", "#fb8500")]
 
@@ -46,7 +46,7 @@ def main():
 
     fig, ax = plt.subplots(figsize=(8, 9), dpi=150)
 
-    # ---- left: map
+    # Map
     background.plot(ax=ax, color="#f2f2f2", edgecolor="none")
     BINS[-1] = max(BINS[-1], olu["people"].max())  # make sure the top class holds the max
     cmap = ListedColormap(["#e0aaff", "#c77dff", "#7b2cbf", "#3c096c", "#240046", "#10002b"])
@@ -64,11 +64,11 @@ def main():
     ax.set_xlim(x0 - 5000, x1 + 5000)
     ax.set_ylim(y0 - 5000, y1 + 5000)
     ax.set_axis_off()
-    fig.colorbar(plt.cm.ScalarMappable(cmap=cmap, norm=norm), ax=ax, shrink=0.45, pad=0.01,
-                 label=f"People exposed ({olu['pop_unit'].iloc[0]}, area-weighted)")
+    fig.colorbar(plt.cm.ScalarMappable(cmap=cmap, norm=norm), ax=ax, shrink=0.45, pad=0.01, label="People in the flood zone (area-weighted; manual breaks)")
     ax.legend(handles=[Patch(facecolor="white", edgecolor="#888", hatch="///",
                              label="No NOAA coverage in SF Bay file\n(Suisun / Carquinez, in CA_Delta file)")],
               loc="lower left", fontsize=10)
+    ax.set_title(f"People in the {args.scenario_ft:g} ft flood zone by OLU", loc="left", fontsize=14)
     out = OUT_DIR / f"exposure_map_{tag}.png"
     fig.savefig(out, bbox_inches="tight")
     print(f"Wrote {out}")
@@ -88,6 +88,7 @@ def main():
     bx.set_xlim(0, top["people"].max() * 1.75)
     bx.set_xlabel("People exposed (groups overlap)")
     bx.legend(loc="lower right", fontsize=10)
+    bx.set_title(f"Top {TOP_N} OLUs by people in the {args.scenario_ft:g} ft flood zone", loc="left", fontsize=14)
     bx.spines[["top", "right"]].set_visible(False)
     out = OUT_DIR / f"exposure_top_olus_{tag}.png"
     fig.savefig(out, bbox_inches="tight")

@@ -30,8 +30,6 @@ def style(ax):
     ax.spines[["top", "right", "left"]].set_visible(False)
     ax.spines["bottom"].set_color(GRID)
     ax.tick_params(colors=TEXT2, length=0)
-    ax.xaxis.grid(True, color=GRID, linewidth=0.8)
-    ax.set_axisbelow(True)
 
 
 def chart_by_olu(olu, tag, bench):
@@ -64,6 +62,7 @@ def chart_by_olu(olu, tag, bench):
     style(ax)
     ax.legend(loc="lower left", bbox_to_anchor=(-0.02, 1.0), ncol=1, frameon=False,
               fontsize=11, handlelength=1.2, borderaxespad=0.3)
+    ax.set_title(f"People losing {bench:g}-minute fire-station access by OLU, 1.5 ft → 2.5 ft", loc="left", fontsize=14, color=TEXT, pad=78)
     out = OUT_DIR / f"access_loss_by_olu_{tag}.png"
     fig.savefig(out, dpi=200, bbox_inches="tight", facecolor="white")
     plt.close(fig)
@@ -88,9 +87,9 @@ def chart_groups(blocks, olu, tag, bench):
     y = np.arange(len(df))[::-1]
     h = 0.34
     ax.barh(y + h / 2 + 0.01, df.inside, height=h - 0.02, color=BLUE,
-            label=f"Cut off, inside the flood zone")
+            label=f"Lose access, live inside the flood zone")
     ax.barh(y - h / 2 - 0.01, df.outside, height=h - 0.02, color=ORANGE,
-            label=f"Cut off, outside the flood zone")
+            label=f"Lose access, live outside the flood zone")
     for yi, r in zip(y, df.itertuples()):
         ax.plot([r.study, r.study], [yi - h - 0.06, yi + h + 0.06], color=TEXT, linewidth=2,
                 solid_capstyle="round", zorder=4)
@@ -100,10 +99,11 @@ def chart_groups(blocks, olu, tag, bench):
     ax.set_yticks(y, df.group, fontsize=12, color=TEXT)
     ax.set_xlim(0, max(df[["inside", "outside", "study"]].max()) * 1.18)
     ax.xaxis.set_major_formatter(plt.FuncFormatter(lambda x, _: f"{x:.0f}%"))
-    ax.set_xlabel("Share of people in the group", color=TEXT2)
+    ax.set_xlabel("Share of people in the group (%)", color=TEXT2)
     style(ax)
     ax.legend(loc="lower left", bbox_to_anchor=(-0.02, 1.06), ncol=1, frameon=False,
               fontsize=11, handlelength=1.2, borderaxespad=0.3)
+    ax.set_title("Vulnerable-group shares among people losing fire-station access", loc="left", fontsize=14, color=TEXT, pad=88)
     fig.tight_layout()
     out = OUT_DIR / f"access_groups_inside_outside_{tag}.png"
     fig.savefig(out, dpi=200, bbox_inches="tight", facecolor="white")
