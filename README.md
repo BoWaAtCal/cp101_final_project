@@ -1,6 +1,8 @@
 # When Flooded Roads Become Barriers to Emergency Access
 
-CYPLAN 101 final project · Enzo Chen, Matthew Chang, Bo Wang, Serena Xiao
+CYPLAN 101 final project | Enzo Chen, Matthew Chang, Bo Wang, Serena Xiao
+
+[Website](https://bowaatcal.github.io/cp101_final_project/)
 
 Bay Area flood maps show where water may reach, but not where flooded roads
 may cut off emergency access. This project measures both:
@@ -53,7 +55,7 @@ scenario. See `docs/scenario_water_level.md` and `docs/datum_handling.md`.
 
 - 111,673 acres flooded, **79,344 people** in the flood zone, 321 road miles
   flooded. Exposed people in each vulnerable group (groups overlap, so don't
-  add them): 65+ 12,072 · no vehicle 4,211 · below 150% poverty 11,985 ·
+  add them): 65+ 12,072 | no vehicle 4,211 | below 150% poverty 11,985 |
   limited English 8,747.
 - **San Rafael** has the most people exposed: about **13,200**, or 47.4% of
   the OLU's population. Next: Belmont-Redwood 9,633, Napa-Sonoma 8,821,
@@ -67,7 +69,7 @@ scenario. See `docs/scenario_water_level.md` and `docs/datum_handling.md`.
 - Study area: 948,733 people living within half a mile of the 2.5 ft flood
   zone.
 - **61,154 people lose fire-station access** within the 4-minute benchmark
-  (65+ 9,824 · no vehicle 2,809 · below 150% poverty 8,361 · limited
+  (65+ 9,824 | no vehicle 2,809 | below 150% poverty 8,361 | limited
   English 6,453). **49,624** of them are newly left with **no modeled road
   route** at all.
 - **16,910** of those newly cut off live **outside** the mapped flood zone.

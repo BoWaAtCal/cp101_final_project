@@ -83,7 +83,7 @@ def main():
         bx.barh(y + (k - 1.5) * h, top[f"{g}_people"], height=h, color=color, label=label)
     bx.set_yticks(y, top["olu_name"])
     for i, r in enumerate(top.itertuples()):
-        bx.text(r.people + 150, i, f"{r.people:,.0f}  ·  {r.road_mi:.0f} road mi",
+        bx.text(r.people + 150, i, f"{r.people:,.0f}  |  {r.road_mi:.0f} road mi",
                 va="center", fontsize=10)
     bx.set_xlim(0, top["people"].max() * 1.75)
     bx.set_xlabel("People exposed (groups overlap)")
