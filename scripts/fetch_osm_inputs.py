@@ -25,7 +25,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 DATA = REPO_ROOT / "data"
 PROJ = "EPSG:26910"
 
-# public Overpass API servers, tried in this order (all serve the same OSM data)
+# public Overpass API servers, try in this order
 OVERPASS_SERVERS = [
     "https://overpass-api.de/api",
     "https://overpass.private.coffee/api",

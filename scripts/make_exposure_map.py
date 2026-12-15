@@ -1,15 +1,8 @@
 """
-Step 8 figure: map of people exposed by OLU + bar chart of the top OLUs.
+Makes the map of people exposed by OLU and a bar chart of the top 12 OLUs.
+Run exposure_by_olu.py first.
 
-Reads the output of scripts/exposure_by_olu.py, so run that first.
-
-Usage:
-    source .venv/bin/activate
-    python scripts/make_exposure_map.py                  # 2.5 ft
-    python scripts/make_exposure_map.py --scenario-ft 2  # any scenario you've run
-
-Output:
-    outputs/exposure_map_<scenario>.png
+    python scripts/make_exposure_map.py
 """
 
 import argparse
@@ -17,7 +10,7 @@ from pathlib import Path
 
 import geopandas as gpd
 import matplotlib
-matplotlib.use("Agg")  # draw to a file, no window needed
+matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.colors import BoundaryNorm
@@ -28,20 +21,18 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 PROCESSED = REPO_ROOT / "data" / "processed"
 OUT_DIR = REPO_ROOT / "outputs"
 
-# These OLUs (Carquinez + Suisun) fall outside NOAA's SF Bay file; their
-# flooding is in NOAA's separate CA_Delta file. Shown hatched as "no data"
+# These OLUs (Carquinez + Suisun) fall outside NOAA's SF Bay file: Shown hatched as "no data"
 # rather than shaded as zero.
 NO_COVERAGE_OLUS = [8, 9, 10, 11, 12, 13]
 
 # Color classes for people exposed.
 BINS = [0, 250, 1000, 2500, 5000, 8000, 14000]
-LABEL_MIN_PEOPLE = 2000  # only label OLUs above this, to keep the map readable
+LABEL_MIN_PEOPLE = 2000
 TOP_N = 12
-# Four vulnerable groups from SVI's tract percentages (they overlap, so they are
-# drawn side by side, never stacked or added).
+plt.rcParams["font.size"] = 13
+# Four vulnerable groups from SVI's tract percentages (they overlap, so they are drawn side by side, not stacked or added).
 GROUPS = [("age65", "Age 65+", "#219ebc"), ("noveh", "No vehicle", "#023047"),
           ("pov150", "Below 150% poverty", "#ffb703"), ("limeng", "Limited English", "#fb8500")]
-
 
 def main():
     p = argparse.ArgumentParser()
@@ -53,8 +44,7 @@ def main():
     background = gpd.read_file(PROCESSED / "svi_bayarea_tracts.gpkg").dissolve()  # 9-county outline
     no_data = olu["olu_id"].isin(NO_COVERAGE_OLUS)
 
-    fig, (ax, bx) = plt.subplots(1, 2, figsize=(15, 11), dpi=150,
-                                 gridspec_kw=dict(width_ratios=[1.35, 1]))
+    fig, ax = plt.subplots(figsize=(8, 9), dpi=150)
 
     # ---- left: map
     background.plot(ax=ax, color="#f2f2f2", edgecolor="none")
@@ -66,7 +56,7 @@ def main():
 
     for _, r in olu[olu["people"] >= LABEL_MIN_PEOPLE].iterrows():
         pt = r.geometry.representative_point()
-        ax.annotate(f"{r.olu_name}\n{r.people:,.0f}", (pt.x, pt.y), fontsize=7, ha="center",
+        ax.annotate(f"{r.olu_name}\n{r.people:,.0f}", (pt.x, pt.y), fontsize=8, ha="center",
                     va="center", weight="bold",
                     bbox=dict(boxstyle="round,pad=0.15", fc="white", ec="none", alpha=0.7))
 
@@ -78,10 +68,13 @@ def main():
                  label=f"People exposed ({olu['pop_unit'].iloc[0]}, area-weighted)")
     ax.legend(handles=[Patch(facecolor="white", edgecolor="#888", hatch="///",
                              label="No NOAA coverage in SF Bay file\n(Suisun / Carquinez, in CA_Delta file)")],
-              loc="lower left", fontsize=8)
-    ax.set_title(f"People exposed at {args.scenario_ft:g} ft above MHHW, by OLU", fontsize=12)
+              loc="lower left", fontsize=10)
+    out = OUT_DIR / f"exposure_map_{tag}.png"
+    fig.savefig(out, bbox_inches="tight")
+    print(f"Wrote {out}")
 
-    # ---- right: top OLUs, total exposed with the four vulnerable groups beside it
+    # ---- Top OLUs, total exposed with the four vulnerable groups beside it
+    fig, bx = plt.subplots(figsize=(8, 9), dpi=150)
     top = olu[~no_data].sort_values("people").tail(TOP_N)
     y = np.arange(len(top))
     h = 0.15
@@ -91,26 +84,13 @@ def main():
     bx.set_yticks(y, top["olu_name"])
     for i, r in enumerate(top.itertuples()):
         bx.text(r.people + 150, i, f"{r.people:,.0f}  ·  {r.road_mi:.0f} road mi",
-                va="center", fontsize=7.5)
+                va="center", fontsize=10)
     bx.set_xlim(0, top["people"].max() * 1.75)
     bx.set_xlabel("People exposed (groups overlap)")
-    bx.legend(loc="lower right", fontsize=8)
+    bx.legend(loc="lower right", fontsize=10)
     bx.spines[["top", "right"]].set_visible(False)
-    bx.set_title(f"Top {TOP_N} OLUs: people, vulnerable groups and roads", fontsize=12)
-
-    tot = olu[["flooded_acres", "people", *[f"{g}_people" for g, _, _ in GROUPS], "road_mi"]].sum()
-    fig.text(0.01, 0.01,
-             f"Bay-wide: {tot.flooded_acres:,.0f} acres · {tot.people:,.0f} people "
-             f"(65+ {tot.age65_people:,.0f} · no vehicle {tot.noveh_people:,.0f} · "
-             f"poverty {tot.pov150_people:,.0f} · limited English {tot.limeng_people:,.0f}; groups overlap) · "
-             f"{tot.road_mi:,.0f} road mi.  "
-             "Sources: NOAA OCM SLR (ocean-connected), ACS 2020–24 (population and group shares), "
-             "TIGER 2025.",
-             fontsize=8, color="#555")
-
-    plt.tight_layout()
-    out = OUT_DIR / f"exposure_map_{tag}.png"
-    plt.savefig(out, bbox_inches="tight")
+    out = OUT_DIR / f"exposure_top_olus_{tag}.png"
+    fig.savefig(out, bbox_inches="tight")
     print(f"Wrote {out}")
 
 
