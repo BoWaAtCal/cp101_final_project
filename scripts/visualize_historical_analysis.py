@@ -48,7 +48,7 @@ def main():
         "font.family": "DejaVu Sans",
         "font.size": 13,
         "axes.edgecolor": GRID,
-        "axes.labelcolor": NAVY,
+        "axes.labelcolor": BLACK,
         "xtick.color": GRAY,
         "ytick.color": GRAY,
     })
@@ -57,6 +57,7 @@ def main():
     figure, axis = plt.subplots(figsize=(8, 5), constrained_layout=True)
     x = np.arange(len(events))
     width = 0.34
+    axis.axhline(1.0, color=GRAY, linewidth=1.4, linestyle="--", label="+1-ft assumption")
     axis.bar(
         x - width / 2,
         events["p95_anomaly_ft"],
@@ -71,7 +72,6 @@ def main():
         color=YELLOW,
         label="Maximum anomaly",
     )
-    axis.axhline(1.0, color=BLACK, linewidth=1.4, linestyle="--", label="+1-ft assumption")
     axis.set_xticks(x, events["event_winter"])
     axis.set_xlabel("El Niño winter (Nov–Mar)")
     axis.set_ylabel("Anomaly versus matched neutral winter (ft)")
@@ -108,13 +108,12 @@ def main():
         )
     axis.set_xlabel("Winter RONI (mean of NDJ, DJF, JFM)")
     axis.set_ylabel("95th-percentile anomaly (ft)")
-    # axis.set_title(f"B. RONI and high-water anomaly (r={correlation:.2f}, n=3)")
     axis.text(
         0.02,
         0.96,
-        "Descriptive only: three similarly strong events do not support a predictive slope.",
+        f"r = {correlation:.2f}, n = 3. Note: This is descriptive only, three similar events can't support a trend.",
         transform=axis.transAxes,
-        fontsize=11,
+        fontsize=9,
         color=GRAY,
         va="top",
     )
