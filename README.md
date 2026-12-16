@@ -6,14 +6,14 @@ Source code is in `scripts/` (run everything with `python main.py`).
 
 [GitHub Pages website](https://bowaatcal.github.io/cp101_final_project/)
 
-Bay Area flood maps show where water may reach, but not where flooded roads
-may cut off emergency access. This project measures both:
+Flood maps show where the water goes, but not which neighborhoods get cut off
+when the roads flood. We look at both:
 
 > How does a 2.5-foot King Tide and El Niño flood scenario change direct flood
 > exposure and road-based access to hospitals and fire stations across the San
 > Francisco Bay Area, compared with a 1.5-foot baseline?
 
-Three supporting questions:
+Broken into three questions:
 
 1. Who and where is directly affected?
 2. How does road flooding change emergency access?
@@ -85,8 +85,8 @@ scenario.
 
 ## Interactive maps
 
-Two standalone HTML maps in `outputs/maps/` (open in a browser; they need an
-internet connection for the basemap and Leaflet):
+Two standalone HTML maps in `outputs/maps/`. Just open them in a browser (you'll
+need internet for the basemap):
 
 - `flood_explorer.html` (Map 1, `scripts/make_flood_explorer.py`): a slider
   raises the water from base high tide (0 ft) through the King Tide
@@ -99,18 +99,17 @@ internet connection for the basemap and Leaflet):
 
 ## Setup
 
-Due to the `fiona` package that's required for geopandas, the Python version
-is currently limited to 3.12. If your version is higher, first run
-`py install 3.12`.
+Use Python 3.12. `fiona` (which geopandas needs) doesn't support newer versions
+yet, so if you're on something newer, run `py install 3.12` first.
 
-Then (for Bash),
+On Mac/Linux:
 ```bash
 python3.12 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-If using PowerShell, use `.venv\Scripts\Activate.ps1` instead of `source`:
+On Windows (PowerShell):
 ```powershell
 py -3.12 -m venv .venv
 .venv\Scripts\Activate.ps1
@@ -126,28 +125,26 @@ Two inputs are too large for GitHub. **In the submission ZIP they're already in 
 
 ## Running the pipeline
 
-From the repo root with the venv active, run the whole pipeline with one
-command:
+From the repo root, with the venv on:
 
 ```bash
 python main.py
 ```
 
-`main.py` runs the steps below in this order and stops at the first error.
-Download steps are skipped when their output is already saved in `data/`.
-To run a single step by hand, use the same command shown here:
+`main.py` runs these in order and stops if anything fails. Downloads get skipped
+if the file's already in `data/`. You can also run any step on its own:
 
 ```bash
 # 1. Clean the base layers (OLUs, SVI tracts, roads)
 python data_processing.py
 
 # 2. Population and the four vulnerable groups (ACS 2020-24)
-python scripts/fetch_acs_blockgroups.py              # main.py skips this if saved
+python scripts/fetch_acs_blockgroups.py
 python scripts/prep_block_groups.py
 
 # 3. Tides and the flood scenario
-python scripts/fetch_tide_levels.py                  # main.py skips this if saved
-python scripts/fetch_2026_27_predictions.py          # main.py skips this if saved
+python scripts/fetch_tide_levels.py
+python scripts/fetch_2026_27_predictions.py
 python scripts/calc_scenario_water_level.py
 
 # 4. Direct exposure
@@ -157,8 +154,8 @@ python scripts/make_exposure_map.py
 
 # 5. Emergency access
 python scripts/fetch_facilities.py --offline         # uses the saved HCAI + OSM files; drop --offline to re-download
-python scripts/fetch_osm_inputs.py                   # OSM drive network, needs internet; main.py skips this if saved
-python scripts/prep_blocks.py                        # 2020 blocks as points; downloads them only if missing
+python scripts/fetch_osm_inputs.py                   # OSM drive network, needs internet
+python scripts/prep_blocks.py                        # 2020 blocks as points
 python scripts/test_access_routing.py                # routing checks on small fake networks
 python scripts/access_routing.py                     # 1.5 vs 2.5 ft; --fire-benchmark-min 8 for the sensitivity run
 
@@ -172,9 +169,8 @@ python scripts/run_historical_analysis.py
 python scripts/visualize_historical_analysis.py
 ```
 
-Re-running a tide download by hand (`fetch_tide_levels.py`,
-`fetch_2026_27_predictions.py`) overwrites the saved files with whatever the
-NOAA APIs return today.
+Heads up: running the tide downloads by hand overwrites the saved files with
+whatever NOAA returns today.
 
 ### Building the website
 
@@ -188,7 +184,7 @@ myst build --html       # builds the site into _build/html
 myst start              # or: preview it locally in a browser
 ```
 
-Pushing to `main` builds and deploys the site automatically
+Pushing to `main` rebuilds and deploys the site on its own
 (`.github/workflows/deploy.yml`).
 
 ## Scripts
@@ -248,7 +244,7 @@ Pushing to `main` builds and deploys the site automatically
 - `make_flood_explorer.py`, `make_access_map.py` -- the two interactive
   maps (assets in `scripts/map_assets/`).
 - `make_access_charts.py` -- two static charts of who loses fire-station
-  access, built from the access outputs (no GIS re-run).
+  access.
 - `run_historical_analysis.py` -- compares each strong El Niño winter
   (1982-83, 1997-98, 2015-16) with the nearest preceding ENSO-neutral winter
   at the same station. The neutral-winter tide data are saved in
@@ -285,8 +281,8 @@ tide data meet elevation data.
 
 ## Data cleaning
 
-Every step that removes, filters or fixes rows, with the counts from a full
-run. The scripts print these counts when they run.
+Every step that drops or fixes rows, with counts from a full run (the scripts
+print these too).
 
 | Step | Script | What was done | Rows before → after | Rows affected |
 |---|---|---|---|---|
@@ -318,7 +314,7 @@ NOAA has no verified data after Dec 31, 2023.
 | `outputs/exposure_map_2_5ft.png` | Map of people exposed by OLU (Suisun and Carquinez hatched: no NOAA SF Bay coverage) |
 | `outputs/exposure_top_olus_2_5ft.png` | The 12 OLUs with the most people exposed, with each vulnerable group beside the total, and flooded road miles |
 | `outputs/access_by_olu_1p5_2p5ft_fire4min.csv` | Emergency access by OLU, plus an "ALL STUDY AREA" total row |
-| `outputs/access_blocks_1p5_2p5ft_fire4min.csv` / `.gpkg` | One row per census block: drive times at 1.5 and 2.5 ft and the access category. Quote OLU totals, not single blocks |
+| `outputs/access_blocks_1p5_2p5ft_fire4min.csv` / `.gpkg` | One row per census block: drive times at 1.5 and 2.5 ft and the access category |
 | `outputs/access_loss_by_olu_1p5_2p5ft_fire4min.png` | People losing fire-station access in each OLU, split into no route and living inside the flood zone, no route but living outside it, and still reachable but over 4 minutes |
 | `outputs/access_groups_inside_outside_1p5_2p5ft_fire4min.png` | Share of each vulnerable group among people losing access, inside vs. outside the flood zone, against the study-area share (supporting question 3) |
 | `outputs/check_isolated_blocks.csv` | The largest blocks with no route, with map links, for spot-checking the routing |
@@ -356,5 +352,3 @@ NOAA has no verified data after Dec 31, 2023.
   which are flooded.
 - `datum_handling.md` -- how MHHW and NAVD88 water levels are converted per station.
 - `scenario_water_level.md` -- how the 1.5 ft and 2.5 ft levels were picked.
-
-The two interactive maps are in `outputs/maps/` (see Interactive maps above).
