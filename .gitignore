@@ -23,3 +23,7 @@ __pycache__/
 
 # MyST build outputs
 _build
+
+data/processed/roads_bayarea.gpkg
+data/raw/census/tl_2022_06_bg.zip
+data/Bay_Area_Dasymetric_Population_Estimates.gpkg
