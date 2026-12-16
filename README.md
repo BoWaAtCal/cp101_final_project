@@ -105,7 +105,7 @@ is currently limited to 3.12. If your version is higher, first run
 
 Then (for Bash),
 ```bash
-python3 -m venv .venv
+python3.12 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 ```
@@ -262,11 +262,11 @@ Pushing to `main` builds and deploys the site automatically
 |---|---|---|
 | `CA_SFBay_slr_final_dist.gpkg` (gitignored) | NOAA OCM Sea Level Rise inundation vectors, San Francisco Bay | Manual download from https://coast.noaa.gov/slrdata/Sea_Level_Rise_Vectors/index.html -> CA -> CA_SFBay_slr_data_dist.zip, then unzip; metadata in `data/NOAA_OCM_SLR_Data_README.txt` |
 | `Adaptation_Atlas_Data_SFEI_v3_2021.mpk` | SFEI Adaptation Atlas (OLUs) | Committed; from http://www.sfei.org/data/adaptation-atlas-data |
-| `raw/census/` | TIGER 2022 block groups (2020 boundaries), ACS 2020-24 block-group tables, 2020 census blocks | Block groups committed; ACS created by `fetch_acs_blockgroups.py`; blocks downloaded by `prep_blocks.py` |
+| `raw/census/` | TIGER 2022 block groups (2020 boundaries), ACS 2020-24 block-group tables, 2020 census blocks | Block groups downloaded by `prep_block_groups.py`; ACS created by `fetch_acs_blockgroups.py`; blocks downloaded by `prep_blocks.py` |
 | `Roads/tl_2025_<county>_roads.zip` | Census TIGER/Line 2025 roads, 9 counties | Committed; from https://www2.census.gov/geo/tiger/TIGER2025/ROADS/ |
-| `raw/osm/` (gitignored) | OpenStreetMap drivable road network | Downloaded by `fetch_osm_inputs.py` |
+| `raw/osm/` (gitignored) | OpenStreetMap drivable road network | In the submission ZIP (the exact network we used); `fetch_osm_inputs.py` re-downloads it |
 | `raw/facilities/` | California HCAI Licensed Healthcare Facility Listing; OpenStreetMap fire stations | Downloaded by `fetch_facilities.py` |
-| `raw/tide_levels/`, `raw/RONI.ascii.txt` | NOAA CO-OPS Tides & Currents API (observed water levels, 2026-27 tide predictions, station datums), NOAA CPC (RONI) | Downloaded by `fetch_tide_levels.py`, `fetch_2026_27_predictions.py`, `run_historical_analysis.py` |
+| `raw/tide_levels/`, `raw/RONI.ascii.txt` | NOAA CO-OPS Tides & Currents API (observed water levels, 2026–27 tide predictions, station datums), NOAA CPC (RONI) | Downloaded by `fetch_tide_levels.py` (observations, datums, RONI) and `fetch_2026_27_predictions.py` (2026–27 tide predictions) |
 | `SVI2022_CALIFORNIA_tract.gdb` | CDC/ATSDR Social Vulnerability Index 2022 | Committed. Only a fallback now (if the block-group file is missing) and the map's county outline; the four groups come from ACS |
 
 All processed layers are in **EPSG:26910** (UTM Zone 10N, meters). Water
@@ -314,6 +314,7 @@ NOAA has no verified data after Dec 31, 2023.
 | File | What it is |
 |---|---|
 | `outputs/exposure_by_olu_2_5ft.csv` / `.gpkg` | Direct exposure by OLU at 2.5 ft (the `.gpkg` adds OLU polygons) |
+| `outputs/exposure_by_olu_1_5ft.csv` / `.gpkg` | Direct exposure by OLU at 1.5 ft (King Tide baseline) |
 | `outputs/exposure_map_2_5ft.png` | Map of people exposed by OLU (Suisun and Carquinez hatched: no NOAA SF Bay coverage) |
 | `outputs/exposure_top_olus_2_5ft.png` | The 12 OLUs with the most people exposed, with each vulnerable group beside the total, and flooded road miles |
 | `outputs/access_by_olu_1p5_2p5ft_fire4min.csv` | Emergency access by OLU, plus an "ALL STUDY AREA" total row |
@@ -353,5 +354,7 @@ NOAA has no verified data after Dec 31, 2023.
 
 - `facilities.md` -- how hospitals and fire stations were selected, and
   which are flooded.
+- `datum_handling.md` -- how MHHW and NAVD88 water levels are converted per station.
+- `scenario_water_level.md` -- how the 1.5 ft and 2.5 ft levels were picked.
 
 The two interactive maps are in `outputs/maps/` (see Interactive maps above).
