@@ -119,7 +119,7 @@ pip install -r requirements.txt
 
 Two inputs are too large for GitHub. **In the submission ZIP they're already in place**; if you cloned the repo, get them first:
 
-1. **NOAA sea level rise polygons (624 MB):** coast.noaa.gov/slrdata -> California -> San Francisco Bay -> vector GeoPackage. Save as `data/CA_SFBay_slr_final_dist.gpkg`.
+1. **NOAA sea level rise polygons (624 MB):** https://coast.noaa.gov/slrdata/Sea_Level_Rise_Vectors/index.html -> CA -> CA SFBay slr data dist.zip -> Unzip and save as `data/CA_SFBay_slr_final_dist.gpkg`.
 2. **OpenStreetMap road network:** put our copy at `data/raw/osm/drive_network.graphml` (in the ZIP). Without it, `main.py` re-downloads it (about 30 min), and OSM edits can shift results slightly.
 
 ## Running the pipeline
