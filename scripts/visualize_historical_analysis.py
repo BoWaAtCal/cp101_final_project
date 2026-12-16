@@ -52,7 +52,7 @@ def main():
     figure, axis = plt.subplots(figsize=(8, 5), constrained_layout=True)
     x = np.arange(len(events))
     width = 0.34
-    axis.axhline(1.0, color=GRAY, linewidth=1.4, linestyle="--", label="+1-ft assumption")
+    axis.axhline(1.0, color=GRAY, linewidth=1.4, linestyle="--", label="+1 ft El Niño boost used in our scenario")
     axis.bar(
         x - width / 2,
         events["p95_anomaly_ft"],
@@ -71,6 +71,8 @@ def main():
     axis.set_xlabel("El Niño winter (Nov–Mar)")
     axis.set_ylabel("Anomaly versus matched neutral winter (ft)")
     axis.set_ylim(0, max(1.45, events["max_anomaly_ft"].max() + 0.2))
+    axis.set_title("Past El Niño winters raised Bay high water by up to about 1 ft", loc="left", fontsize=15, color=BLACK, fontweight="bold",
+    )
     axis.legend(frameon=False, loc="upper right", fontsize=11)
     label_bars(axis)
     save(figure, "el_nino_anomalies.png")
