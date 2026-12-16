@@ -121,7 +121,7 @@ pip install -r requirements.txt
 
 Two inputs are too large for GitHub. **In the submission ZIP they're already in place**; if you cloned the repo, get them first:
 
-1. **NOAA sea level rise polygons (624 MB):** https://coast.noaa.gov/slrdata/Sea_Level_Rise_Vectors/index.html -> CA -> CA SFBay slr data dist.zip -> Unzip and save as `data/CA_SFBay_slr_final_dist.gpkg`.
+1. **NOAA sea level rise polygons (624 MB):** https://coast.noaa.gov/slrdata/Sea_Level_Rise_Vectors/index.html -> CA -> CA_SFBay_slr_data_dist.zip -> Unzip and save as `data/CA_SFBay_slr_final_dist.gpkg`.
 2. **OpenStreetMap road network:** put our copy at `data/raw/osm/drive_network.graphml` (in the ZIP). Without it, `main.py` re-downloads it (about 30 min), and OSM edits can shift results slightly.
 
 ## Running the pipeline
@@ -244,7 +244,7 @@ NOAA APIs return today.
 
 | File in `data/` | Source | How to get it |
 |---|---|---|
-| `CA_SFBay_slr_final_dist.gpkg` (gitignored) | NOAA OCM Sea Level Rise inundation vectors, San Francisco Bay | Manual download from https://coast.noaa.gov/slrdata/ (California → SF Bay, vector GeoPackage); metadata in `data/NOAA_OCM_SLR_Data_README.txt` |
+| `CA_SFBay_slr_final_dist.gpkg` (gitignored) | NOAA OCM Sea Level Rise inundation vectors, San Francisco Bay | Manual download from https://coast.noaa.gov/slrdata/Sea_Level_Rise_Vectors/index.html -> CA -> CA_SFBay_slr_data_dist.zip, then unzip; metadata in `data/NOAA_OCM_SLR_Data_README.txt` |
 | `Adaptation_Atlas_Data_SFEI_v3_2021.mpk` | SFEI Adaptation Atlas (OLUs) | Committed; from http://www.sfei.org/data/adaptation-atlas-data |
 | `raw/census/` | TIGER 2022 block groups (2020 boundaries), ACS 2020-24 block-group tables, 2020 census blocks | Block groups committed; ACS created by `fetch_acs_blockgroups.py`; blocks downloaded by `prep_blocks.py` |
 | `Roads/tl_2025_<county>_roads.zip` | Census TIGER/Line 2025 roads, 9 counties | Committed; from https://www2.census.gov/geo/tiger/TIGER2025/ROADS/ |
@@ -261,7 +261,7 @@ tide data meet elevation data.
 
 | File | Size | How you get it |
 |---|---|---|
-| `data/CA_SFBay_slr_final_dist.gpkg` | 624 MB | In the submission ZIP, or download from coast.noaa.gov/slrdata |
+| `data/CA_SFBay_slr_final_dist.gpkg` | 624 MB | In the submission ZIP, or download it (see "Data you need before running") |
 | `data/raw/osm/drive_network.graphml` | ~150 MB | In the submission ZIP (the exact network we used); `fetch_osm_inputs.py` re-downloads it, but OSM edits can shift results slightly |
 | `data/raw/census/tl_2020_06_tabblock20.zip` | ~100 MB | Downloaded by `prep_blocks.py` |
 | `data/raw/census/tl_2022_06_bg.zip` | 53 MB | Downloaded by `prep_block_groups.py` |

@@ -7,7 +7,7 @@ Steps that download data are skipped when their file is already saved in
 data/, so most of the run works offline. The only big things you need first:
 
   - data/CA_SFBay_slr_final_dist.gpkg  NOAA flood polygons (624 MB, not on GitHub. 
-    In submission ZIP, or download it from coast.noaa.gov/slrdata -> California -> San Francisco Bay)
+    In submission ZIP, or download it from https://coast.noaa.gov/slrdata/Sea_Level_Rise_Vectors/index.html -> CA -> CA_SFBay_slr_data_dist.zip, then unzip and save as data/CA_SFBay_slr_final_dist.gpkg))
   - internet connection needed, the first time only, for the OpenStreetMap road network and the 2020 census blocks (~150 MB). 
     Both are gitignored because they're too big for GitHub.
 
