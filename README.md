@@ -4,7 +4,7 @@ CYPLAN 101 Fall 2026 final project | **Group 15** | **Track B** | Enzo Chen, Mat
 
 Source code is in `scripts/` (run everything with `python main.py`).
 
-[Website](https://bowaatcal.github.io/cp101_final_project/)
+[GitHub Pages website](https://bowaatcal.github.io/cp101_final_project/)
 
 Bay Area flood maps show where water may reach, but not where flooded roads
 may cut off emergency access. This project measures both:
@@ -74,7 +74,7 @@ scenario.
   (65+ 9,824 | no vehicle 2,809 | below 150% poverty 8,361 | limited
   English 6,453). **49,624** of them are newly left with **no modeled road
   route** at all.
-- **16,910** of those newly cut off live **outside** the mapped flood zone.
+- **28,099** (46%) of the 61,154 live **outside** the mapped flood zone.
 - **Santa Clara Valley** is the clearest case of indirect risk: 7,252 people
   lose fire-station access, and 5,709 of them live outside the flood extent.
   San Rafael still has the most people losing access overall (18,747).
@@ -151,7 +151,8 @@ python scripts/fetch_2026_27_predictions.py          # main.py skips this if sav
 python scripts/calc_scenario_water_level.py
 
 # 4. Direct exposure
-python scripts/exposure_by_olu.py                    # 2.5 ft; --scenario-ft 1.5 for the baseline
+python scripts/exposure_by_olu.py                    # 2.5 ft (El Niño scenario)
+python scripts/exposure_by_olu.py --scenario-ft 1.5  # 1.5 ft (King Tide baseline)
 python scripts/make_exposure_map.py
 
 # 5. Emergency access
@@ -174,6 +175,21 @@ python scripts/visualize_historical_analysis.py
 Re-running a tide download by hand (`fetch_tide_levels.py`,
 `fetch_2026_27_predictions.py`) overwrites the saved files with whatever the
 NOAA APIs return today.
+
+### Building the website
+
+The site is built with MyST from the notebooks in `website/`; `myst.yml` in
+the repo root sets the page order. It needs Node.js 22+. From the repo root
+(not `website/`):
+
+```bash
+npm install -g mystmd   # once
+myst build --html       # builds the site into _build/html
+myst start              # or: preview it locally in a browser
+```
+
+Pushing to `main` builds and deploys the site automatically
+(`.github/workflows/deploy.yml`).
 
 ## Scripts
 
