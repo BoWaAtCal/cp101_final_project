@@ -250,6 +250,16 @@ All processed layers are in **EPSG:26910** (UTM Zone 10N, meters). Water
 levels are compared in MHHW, and converted to **NAVD88** per station where
 tide data meet elevation data.
 
+### Large files (not on GitHub)
+
+| File | Size | How you get it |
+|---|---|---|
+| `data/CA_SFBay_slr_final_dist.gpkg` | 624 MB | In the submission ZIP, or download from coast.noaa.gov/slrdata |
+| `data/raw/osm/drive_network.graphml` | ~150 MB | In the submission ZIP (the exact network we used); `fetch_osm_inputs.py` re-downloads it, but OSM edits can shift results slightly |
+| `data/raw/census/tl_2020_06_tabblock20.zip` | ~100 MB | Downloaded by `prep_blocks.py` |
+| `data/raw/census/tl_2022_06_bg.zip` | 53 MB | Downloaded by `prep_block_groups.py` |
+| `data/processed/roads_bayarea.gpkg` | 78 MB | Rebuilt by `data_processing.py` from the committed road files |
+
 ## Data cleaning
 
 Every step that removes, filters or fixes rows, with the counts from a full

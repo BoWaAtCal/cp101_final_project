@@ -6,6 +6,7 @@ https://www2.census.gov/geo/tiger/TIGER2022/BG/tl_2022_06_bg.zip
 """
 
 from pathlib import Path
+import urllib.request
 
 import geopandas as gpd
 import pandas as pd
@@ -19,7 +20,12 @@ TARGET_CRS = "EPSG:26910"
 
 
 def main():
-    bg = gpd.read_file(f"zip://{RAW / 'tl_2022_06_bg.zip'}")
+    zip_path = RAW / "tl_2022_06_bg.zip"
+    if not zip_path.exists():
+        RAW.mkdir(parents=True, exist_ok=True)
+        print("Downloading TIGER 2022 block groups (~53 MB)")
+        urllib.request.urlretrieve("https://www2.census.gov/geo/tiger/TIGER2022/BG/tl_2022_06_bg.zip", zip_path)
+    bg = gpd.read_file(f"zip://{zip_path}")
     n_ca = len(bg)
     bg = bg[bg["COUNTYFP"].isin(BAY_AREA_COUNTY_FIPS)][["GEOID", "COUNTYFP", "ALAND", "AWATER", "geometry"]]
     print(f"{n_ca:,} California block groups in TIGER -> {len(bg):,} Bay Area block groups")

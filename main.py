@@ -63,6 +63,7 @@ def main():
 
     # Direct flood exposure by OLU
     run("scripts/exposure_by_olu.py")  # 2.5 ft
+    run("scripts/exposure_by_olu.py", "--scenario-ft", "1.5") # 1.5 ft
     run("scripts/make_exposure_map.py")
 
     # Emergency access
