@@ -1,5 +1,5 @@
 // Behaviour for the access map (scripts/make_access_map.py). The Python script fills in
-// __MAP__ (the Leaflet map variable) and __DATA__ (all layers and numbers).
+// the Leaflet map variable and the data (all layers and numbers).
 // Layout and icons match the rising-water map (flood_explorer.js).
 window.addEventListener("load", function () {
   const map = __MAP__;

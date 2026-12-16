@@ -27,6 +27,7 @@ def label_bars(axis, decimals=2):
             padding=3,
             fontsize=11,
             color=NAVY,
+            bbox=dict(facecolor="white", edgecolor="none", pad=1),
         )
 
 def save(figure, name):
@@ -71,7 +72,7 @@ def main():
     axis.set_xlabel("El Niño winter (Nov–Mar)")
     axis.set_ylabel("Anomaly versus matched neutral winter (ft)")
     axis.set_ylim(0, max(1.45, events["max_anomaly_ft"].max() + 0.2))
-    axis.set_title("Past El Niño winters raised Bay high water by up to about 1 ft", loc="left", fontsize=15, color=BLACK, fontweight="bold",
+    axis.set_title("Most past El Niño rises stayed below our +1 ft", loc="left", fontsize=15, color=BLACK, fontweight="bold",
     )
     axis.legend(frameon=False, loc="upper right", fontsize=11)
     label_bars(axis)

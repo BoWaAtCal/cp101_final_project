@@ -1,5 +1,5 @@
 // Behaviour for the rising-water map. make_flood_explorer.py fills in
-// __MAP__ (the Leaflet map variable) and __DATA__ (all layers and numbers).
+// the Leaflet map variable and the data (all layers and numbers).
 // Runs on page load, after folium has created the map.
 window.addEventListener("load", function () {
   const map = __MAP__;
