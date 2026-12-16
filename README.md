@@ -1,6 +1,8 @@
 # When Flooded Roads Become Barriers to Emergency Access
 
-CYPLAN 101 final project | Enzo Chen, Matthew Chang, Bo Wang, Serena Xiao
+CYPLAN 101 Fall 2026 final project | **Group 15** | **Track B** | Enzo Chen, Matthew Chang, Bo Wang, Serena Xiao
+
+Source code is in `scripts/` (run everything with `python main.py`).
 
 [Website](https://bowaatcal.github.io/cp101_final_project/)
 
