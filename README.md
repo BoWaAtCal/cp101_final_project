@@ -13,9 +13,9 @@ may cut off emergency access. This project measures both:
 
 Three supporting questions:
 
-1. Which shoreline areas have the greatest direct exposure?
-2. Which communities lose viable routes to emergency services?
-3. How many affected residents are outside the mapped flood zone?
+1. Who and where is directly affected?
+2. How does road flooding change emergency access?
+3. Are vulnerable groups affected more than others?
 
 Results are summarized by SFEI's 30 **Operational Landscape Units (OLUs)**,
 which divide the Bay shoreline into connected shoreline systems.
@@ -47,7 +47,7 @@ increment follows MTC reviewer feedback. Our historical check
 (`run_historical_analysis.py`) found past strong El Niño winters raised
 winter high water by 0.27-0.69 ft (95th percentile) and up to 1.29 ft at the
 single highest hour (1982-83), so 2.5 ft is best read as an upper-end
-scenario. See `docs/scenario_water_level.md` and `docs/datum_handling.md`.
+scenario.
 
 ## Key results
 
@@ -119,42 +119,54 @@ Download the NOAA file below into `data/` before running the flood steps.
 
 ## Running the pipeline
 
-From the repo root with the venv active:
+From the repo root with the venv active, run the whole pipeline with one
+command:
+
+```bash
+python main.py
+```
+
+`main.py` runs the steps below in this order and stops at the first error.
+Download steps are skipped when their output is already saved in `data/`.
+To run a single step by hand, use the same command shown here:
 
 ```bash
 # 1. Clean the base layers (OLUs, SVI tracts, roads)
 python data_processing.py
 
 # 2. Population and the four vulnerable groups (ACS 2020-24)
-python scripts/fetch_acs_blockgroups.py
+python scripts/fetch_acs_blockgroups.py              # main.py skips this if saved
 python scripts/prep_block_groups.py
 
-# 3. Scenario water level and direct exposure
+# 3. Tides and the flood scenario
+python scripts/fetch_tide_levels.py                  # main.py skips this if saved
+python scripts/fetch_2026_27_predictions.py          # main.py skips this if saved
 python scripts/calc_scenario_water_level.py
+
+# 4. Direct exposure
 python scripts/exposure_by_olu.py                    # 2.5 ft; --scenario-ft 1.5 for the baseline
 python scripts/make_exposure_map.py
 
-# 4. Emergency access (the first three need internet)
-python scripts/fetch_facilities.py
-python scripts/fetch_osm_inputs.py                   # OSM drive network (try --county 041 first)
-python scripts/prep_blocks.py                        # 2020 blocks as points, scaled to ACS totals
+# 5. Emergency access
+python scripts/fetch_facilities.py --offline         # uses the saved HCAI + OSM files; drop --offline to re-download
+python scripts/fetch_osm_inputs.py                   # OSM drive network, needs internet; main.py skips this if saved
+python scripts/prep_blocks.py                        # 2020 blocks as points; downloads them only if missing
+python scripts/test_access_routing.py                # routing checks on small fake networks
 python scripts/access_routing.py                     # 1.5 vs 2.5 ft; --fire-benchmark-min 8 for the sensitivity run
 
-# 5. Interactive maps and access charts
+# 6. Access charts and interactive maps
+python scripts/make_access_charts.py
 python scripts/make_flood_explorer.py
 python scripts/make_access_map.py
-python scripts/make_access_charts.py
-python scripts/make_slide_figures.py                # slide-sized versions
 
-# 6. Historical El Niño check
+# 7. Historical El Niño check
 python scripts/run_historical_analysis.py
 python scripts/visualize_historical_analysis.py
 ```
 
-The tide downloads (`fetch_tide_levels.py`, `fetch_2026_27_predictions.py`)
-are optional: their outputs are already saved in `data/raw/` and
-`data/processed/`, and re-running them overwrites those files with whatever
-the NOAA APIs return today.
+Re-running a tide download by hand (`fetch_tide_levels.py`,
+`fetch_2026_27_predictions.py`) overwrites the saved files with whatever the
+NOAA APIs return today.
 
 ## Scripts
 
@@ -178,7 +190,7 @@ the NOAA APIs return today.
 - `fetch_2026_27_predictions.py` -- predicted high/low tides for Nov 2026 -
   Mar 2027 at the same stations.
 - `calc_scenario_water_level.py` -- highest predicted King Tide + 1 ft, and
-  the nearest NOAA layer (2.5 ft). Results in `docs/scenario_water_level.md`.
+  the nearest NOAA layer (2.5 ft).
 
 **Direct exposure**
 
@@ -187,7 +199,8 @@ the NOAA APIs return today.
   exposed, exposed people in each of the four groups, road miles (all and
   primary/secondary). Population is **area-weighted**: each block group's
   people are spread evenly over its area.
-- `make_exposure_map.py` -- `outputs/exposure_map_2_5ft.png`.
+- `make_exposure_map.py` -- the exposure map (`outputs/exposure_map_2_5ft.png`)
+  and the top-12 OLU bar chart (`outputs/exposure_top_olus_2_5ft.png`).
 
 **Emergency access**
 
@@ -213,13 +226,12 @@ the NOAA APIs return today.
   maps (assets in `scripts/map_assets/`).
 - `make_access_charts.py` -- two static charts of who loses fire-station
   access, built from the access outputs (no GIS re-run).
-- `make_slide_figures.py` -- slide-sized versions (large text, no titles or
-  footnotes) of the exposure map and both access charts, in `outputs/slides/`.
 - `run_historical_analysis.py` -- compares each strong El Niño winter
   (1982-83, 1997-98, 2015-16) with the nearest preceding ENSO-neutral winter
   at the same station. The neutral-winter tide data are saved in
   `data/raw/tide_levels/`, so it runs offline.
-- `visualize_historical_analysis.py` -- the three-panel El Niño figure.
+- `visualize_historical_analysis.py` -- the El Niño bar chart
+  (`el_nino_anomalies.png`).
 
 ## Where the data comes from
 
@@ -236,7 +248,7 @@ the NOAA APIs return today.
 
 All processed layers are in **EPSG:26910** (UTM Zone 10N, meters). Water
 levels are compared in MHHW, and converted to **NAVD88** per station where
-tide data meet elevation data (`docs/datum_handling.md`).
+tide data meet elevation data.
 
 ## Data cleaning
 
@@ -269,15 +281,16 @@ NOAA has no verified data after Dec 31, 2023.
 | File | What it is |
 |---|---|
 | `outputs/exposure_by_olu_2_5ft.csv` / `.gpkg` | Direct exposure by OLU at 2.5 ft (the `.gpkg` adds OLU polygons) |
-| `outputs/exposure_map_2_5ft.png` | Left: people exposed by OLU (Suisun and Carquinez hatched: no NOAA SF Bay coverage). Right: the 12 OLUs with the most people exposed, with each vulnerable group beside the total, and flooded road miles |
+| `outputs/exposure_map_2_5ft.png` | Map of people exposed by OLU (Suisun and Carquinez hatched: no NOAA SF Bay coverage) |
+| `outputs/exposure_top_olus_2_5ft.png` | The 12 OLUs with the most people exposed, with each vulnerable group beside the total, and flooded road miles |
 | `outputs/access_by_olu_1p5_2p5ft_fire4min.csv` | Emergency access by OLU, plus an "ALL STUDY AREA" total row |
 | `outputs/access_blocks_1p5_2p5ft_fire4min.csv` / `.gpkg` | One row per census block: drive times at 1.5 and 2.5 ft and the access category. Quote OLU totals, not single blocks |
 | `outputs/access_loss_by_olu_1p5_2p5ft_fire4min.png` | People losing fire-station access in each OLU, split into no route and living inside the flood zone, no route but living outside it, and still reachable but over 4 minutes |
 | `outputs/access_groups_inside_outside_1p5_2p5ft_fire4min.png` | Share of each vulnerable group among people losing access, inside vs. outside the flood zone, against the study-area share (supporting question 3) |
 | `outputs/check_isolated_blocks.csv` | The largest blocks with no route, with map links, for spot-checking the routing |
 | `outputs/facilities_summary.csv` | Hospitals and fire stations by county and flood flag |
-| `outputs/historical_analysis/el_nino_historical_visualizations.png` | A: high-water increase in three past El Niño winters vs. the nearest neutral winter, against the +1 ft assumption. B: El Niño strength (RONI) vs. that increase (descriptive only, n = 3). C: monthly maximum predicted tide for Nov 2026 - Mar 2027, peaking in December |
-| `outputs/historical_analysis/*.csv` | The numbers behind that figure |
+| `outputs/historical_analysis/el_nino_anomalies.png` | High-water increase (95th percentile and maximum) in three past El Niño winters vs. the nearest neutral winter, against the +1 ft assumption |
+| `outputs/historical_analysis/*.csv` | The numbers behind that chart, by event and by station, plus the monthly maximum predicted tide for Nov 2026 - Mar 2027 |
 
 ## Limitations
 
@@ -293,7 +306,10 @@ NOAA has no verified data after Dec 31, 2023.
 - **Routing.** Free-flow drive times, with no traffic, dispatch availability
   or real-time road conditions; a flooded road is closed at any depth. The
   4-minute benchmark is a consistent way to flag meaningful change, not a
-  prediction of actual response times.
+  prediction of actual response times. Access numbers can shift slightly if
+  the OpenStreetMap road network is re-downloaded, because OSM is edited
+  continually. The saved results use the network downloaded in 2026, and the
+  submission ZIP includes the network used here.
 - **El Niño increment.** The +1 ft is above what most past El Niño winters
   measured (see Scenarios), so the 2.5 ft results are an upper-end case.
 - **Vulnerable groups** overlap and carry large ACS margins of error at
@@ -302,9 +318,7 @@ NOAA has no verified data after Dec 31, 2023.
 
 ## `docs/`
 
-- `scenario_water_level.md` -- how the 2.5 ft scenario was picked.
-- `datum_handling.md` -- reconciling tide-gauge water levels (MHHW,
-  station-local) with NOAA's inundation data, and gaps in the tide records.
 - `facilities.md` -- how hospitals and fire stations were selected, and
   which are flooded.
-- `maps/` -- the two interactive maps.
+
+The two interactive maps are in `outputs/maps/` (see Interactive maps above).

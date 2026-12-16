@@ -11,10 +11,11 @@ from pathlib import Path
 
 import pandas as pd
 
+from common import BAY_AREA_COUNTY_FIPS
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
 OUT_DIR = REPO_ROOT / "data" / "raw" / "census"
 BASE = "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-{}.dat"
-BAY_AREA_COUNTY_FIPS = ["001", "013", "041", "055", "075", "081", "085", "095", "097"]
 PREFIXES = tuple(f"1500000US06{c}" for c in BAY_AREA_COUNTY_FIPS)
 
 # group -> (ACS table, count columns, total column). B01001 = age, B25044 = vehicles, C17002 = poverty, C16002 = language
