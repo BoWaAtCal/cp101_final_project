@@ -23,18 +23,11 @@ import io
 import time
 from pathlib import Path
 
-from common import fetch, get_mhhw_navd88_offset
+from common import TIDE_STATIONS, fetch, get_mhhw_navd88_offset
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 RAW_DIR = REPO_ROOT / "data" / "raw" / "tide_levels"
 PROCESSED_DIR = REPO_ROOT / "data" / "processed"
-
-STATIONS = {
-    "9414290": "san_francisco",
-    "9414750": "alameda",
-    "9414863": "richmond",
-    "9414523": "redwood_city",
-}
 
 BEGIN_DATE, END_DATE = "20261101", "20270331"  # Nov 1, 2026 - Mar 31, 2027
 
@@ -51,14 +44,14 @@ def main():
 
     print("Fetching station MHHW<->NAVD88 offsets...")
     offsets = {}
-    for station, name in STATIONS.items():
+    for station, name in TIDE_STATIONS.items():
         offsets[station] = get_mhhw_navd88_offset(station)
         print(f"  {name:<15} {station}  MHHW - NAVD88 = {offsets[station]:+.2f} ft")
         time.sleep(0.3)
 
     combined_rows = []
     print(f"\nFetching {BEGIN_DATE}-{END_DATE} high/low predictions (MHHW) and converting to NAVD88...")
-    for station, name in STATIONS.items():
+    for station, name in TIDE_STATIONS.items():
         url = PREDICTIONS_URL.format(station=station, begin=BEGIN_DATE, end=END_DATE)
         raw_csv = fetch(url)
         raw_path = RAW_DIR / f"{name}_2026-27_predictions_mhhw.csv"

@@ -11,6 +11,8 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
+from common import GROUP_LABELS
+
 plt.rcParams["font.size"] = 13
 
 REPO = Path(__file__).resolve().parents[1]
@@ -20,8 +22,6 @@ OUT_DIR = REPO / "outputs"
 BLUE, ORANGE, YELLOW = "#023047", "#fb8500", "#ffb703"
 TEXT, TEXT2, GRID = "#191919", "#666666", "#e6e6e6"
 
-GROUPS = {"age65": "Age 65+", "noveh": "No vehicle",
-          "pov150": "Below 150% poverty", "limeng": "Limited English"}
 LOSE = ["crosses", "no route"]
 MIN_PEOPLE = 100  # OLUs with fewer people losing access are left off chart
 
@@ -76,7 +76,7 @@ def chart_groups(blocks, olu, tag, bench):
     sets = {"inside": lose[lose.in_flood_en], "outside": lose[~lose.in_flood_en]}
     n = {k: v.people.sum() for k, v in sets.items()}
     rows = []
-    for g, label in GROUPS.items():
+    for g, label in GROUP_LABELS.items():
         rows.append({"group": label,
                      "inside": 100 * sets["inside"][f"{g}_people"].sum() / n["inside"],
                      "outside": 100 * sets["outside"][f"{g}_people"].sum() / n["outside"],

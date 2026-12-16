@@ -3,8 +3,7 @@ Downloads hourly water levels for 4 Bay Area tide stations over 4 past winters,
 plus the El Nino index (RONI), for the historical comparison.
 
 Each station's levels are converted from MHHW to NAVD88 using that station's
-own offset, since the offsets differ by about a foot across the Bay
-(see docs/datum_handling.md).
+own offset, since the offsets differ by about a foot across the Bay.
 """
 
 import csv
@@ -12,19 +11,12 @@ import io
 import time
 from pathlib import Path
 
-from common import fetch, get_mhhw_navd88_offset
+from common import TIDE_STATIONS, fetch, fetch_hourly_water_levels, get_mhhw_navd88_offset
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 RAW_DIR = REPO_ROOT / "data" / "raw" / "tide_levels"
 PROCESSED_DIR = REPO_ROOT / "data" / "processed"
 RONI_PATH = REPO_ROOT / "data" / "raw" / "RONI.ascii.txt"
-
-STATIONS = {
-    "9414290": "san_francisco",
-    "9414750": "alameda",
-    "9414863": "richmond",
-    "9414523": "redwood_city",
-}
 
 # Nov 1 to Mar 31 of each El Nino winter
 WINTERS = {
@@ -34,11 +26,6 @@ WINTERS = {
     "2023-24": ("20231101", "20240331"),
 }
 
-DATAGETTER_URL = (
-    "https://api.tidesandcurrents.noaa.gov/api/prod/datagetter"
-    "?product=hourly_height&station={station}&begin_date={begin}&end_date={end}"
-    "&datum=MHHW&units=english&time_zone=gmt&format=csv&application=bay_flood_hotspots"
-)
 RONI_URL = "https://www.cpc.ncep.noaa.gov/data/indices/RONI.ascii.txt"
 
 
@@ -53,17 +40,16 @@ def main():
 
     print("\nFetching station MHHW<->NAVD88 offsets...")
     offsets = {}
-    for station, name in STATIONS.items():
+    for station, name in TIDE_STATIONS.items():
         offsets[station] = get_mhhw_navd88_offset(station)
         print(f"  {name:<15} {station}  MHHW - NAVD88 = {offsets[station]:+.2f} ft")
         time.sleep(0.3)
 
     combined_rows = []
     print("\nFetching hourly water levels (MHHW) and converting to NAVD88...")
-    for station, name in STATIONS.items():
+    for station, name in TIDE_STATIONS.items():
         for winter, (begin, end) in WINTERS.items():
-            url = DATAGETTER_URL.format(station=station, begin=begin, end=end)
-            raw_csv = fetch(url)
+            raw_csv = fetch_hourly_water_levels(station, begin, end)
             raw_path = RAW_DIR / f"{name}_{winter}_mhhw.csv"
             raw_path.write_text(raw_csv)
 

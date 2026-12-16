@@ -18,7 +18,7 @@ import numpy as np
 import pandas as pd
 import pyogrio
 
-from common import find_layer
+from common import BAY_AREA_COUNTIES, find_layer
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data"
@@ -35,9 +35,6 @@ OVERPASS_URLS = ["https://overpass-api.de/api/interpreter",
                  "https://overpass.kumi.systems/api/interpreter",
                  "https://overpass.private.coffee/api/interpreter"]
 
-COUNTY_NAMES = {"001": "Alameda", "013": "Contra Costa", "041": "Marin", "055": "Napa",
-                "075": "San Francisco", "081": "San Mateo", "085": "Santa Clara",
-                "095": "Solano", "097": "Sonoma"}
 ED_ROUTING_LEVELS = {"Emergency - Basic", "Emergency - Comprehensive", "Emergency - Trauma"}
 ED_ANY_LEVELS = ED_ROUTING_LEVELS | {"Emergency - Standby"}
 
@@ -54,7 +51,7 @@ def parse_args():
 def study_area():
     bg = gpd.read_file(PROC / "block_groups_bayarea.gpkg", columns=["COUNTYFP"]).to_crs(TARGET_CRS)
     counties = bg.dissolve("COUNTYFP").reset_index()[["COUNTYFP", "geometry"]]
-    counties["county"] = counties.COUNTYFP.map(COUNTY_NAMES)
+    counties["county"] = counties.COUNTYFP.map(BAY_AREA_COUNTIES)
     area = counties.union_all().buffer(MARGIN_M)
     return counties, area
 

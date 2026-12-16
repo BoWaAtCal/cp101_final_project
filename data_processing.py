@@ -8,6 +8,7 @@ Usage (from the repo root):
     python data_processing.py
 """
 
+import sys
 import tempfile
 from pathlib import Path
 
@@ -15,23 +16,16 @@ import geopandas as gpd
 import pandas as pd
 import py7zr
 
-
 REPO_ROOT = Path(__file__).resolve().parent
+sys.path.insert(0, str(REPO_ROOT / "scripts"))  # for common.py
+from common import BAY_AREA_COUNTIES  # noqa: E402
+
 DATA = REPO_ROOT / "data"
 OUT_DIR = DATA / "processed"
 TARGET_CRS = "EPSG:26910"
 
-BAY_AREA_COUNTY_FIPS = {
-    "06001": "Alameda",
-    "06013": "Contra Costa",
-    "06041": "Marin",
-    "06055": "Napa",
-    "06075": "San Francisco",
-    "06081": "San Mateo",
-    "06085": "Santa Clara",
-    "06095": "Solano",
-    "06097": "Sonoma",
-}
+# 5-digit state + county FIPS ("06001") -> name, as the SVI and road files use
+BAY_AREA_COUNTY_FIPS = {f"06{code}": name for code, name in BAY_AREA_COUNTIES.items()}
 
 
 def check_exists(path):
